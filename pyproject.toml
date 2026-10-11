@@ -1,0 +1,33 @@
+[build-system]
+# Metadatos de instalación del proyecto; Craftium se construye con el script dedicado.
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rl-navigation"
+version = "0.1.0"
+description = "Herramientas de Craftium para un proyecto universitario de aprendizaje por refuerzo"
+requires-python = ">=3.11"
+dependencies = [
+  "torch>=2.6,<3", "gymnasium==0.29.1", "numpy>=2.0,<3",
+  "PyYAML>=6,<7", "pandas>=2.2,<3", "matplotlib>=3.9,<4",
+  "tensorboard>=2.18,<3", "pygame>=2.6,<3", "imageio[ffmpeg]>=2.36,<3",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<9"]
+
+[project.scripts]
+# Entradas CLI. train/evaluate requieren los agentes pendientes; smoke sí funciona.
+rl-train = "rl_navigation.training:main"
+rl-evaluate = "rl_navigation.evaluation:main"
+rl-smoke = "rl_navigation.smoke:main"
+rl-experiments = "rl_navigation.experiments:main"
+rl-analyze = "rl_navigation.analysis:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+

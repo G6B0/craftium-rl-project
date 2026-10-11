@@ -1,0 +1,9 @@
+# Borrador para validar el futuro PPO de los estudiantes en CartPole.
+# No contiene una implementación y no implica que rl-train ya esté disponible.
+algorithm: ppo
+env_id: CartPole-v1
+reward_mode: native
+seed: 100
+total_steps: 200000
+output_dir: results/cartpole-ppo-100
+

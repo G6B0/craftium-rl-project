@@ -1,0 +1,23 @@
+# Borrador histórico de navegación; no ejecuta un algoritmo ni fija el alcance final.
+# Los campos ausentes toman sus valores de Config; PPO/PPG están por implementar.
+algorithm: ppo
+env_id: Craftium/SmallRoom-v0
+reward_mode: sparse
+seed: 100
+total_steps: 2000000
+rollout_steps: 512
+batch_size: 64
+epochs: 3
+hidden_size: 256
+stack_frames: 4
+max_episode_steps: 500
+gamma: 0.99
+gae_lambda: 0.95
+aux_interval: 8
+aux_epochs: 6
+aux_memory_mib: 1024
+eval_interval: 100000
+eval_episodes: 10
+final_eval_episodes: 100
+output_dir: results/navigation-pilot
+

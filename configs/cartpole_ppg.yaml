@@ -1,0 +1,12 @@
+# Borrador para el futuro PPG; los campos omitidos usan los valores de Config.
+# Su implementación fue retirada y queda a cargo de los estudiantes.
+algorithm: ppg
+env_id: CartPole-v1
+reward_mode: native
+seed: 100
+total_steps: 200000
+epochs: 3
+aux_interval: 8
+aux_epochs: 6
+output_dir: results/cartpole-ppg-100
+

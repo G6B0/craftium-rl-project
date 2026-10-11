@@ -1,0 +1,17 @@
+.venv/
+.venv-test/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+results/
+vendor/
+build/
+dist/
+*.log
+luanti-run-*/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
