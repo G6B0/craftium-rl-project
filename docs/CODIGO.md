@@ -26,6 +26,7 @@ Las rutas de esta tabla son relativas a la raíz `rl-navigation/`.
 | `src/rl_navigation/__init__.py` | Identificar el paquete Python | Sin lógica ejecutable |
 | `src/rl_navigation/config.py` | Configuración, semillas, YAML y JSON | Herramienta auxiliar |
 | `src/rl_navigation/environments.py` | Crear entorno, instrumentar meta, adaptar recompensas e imágenes | Funciona con la revisión fijada |
+| `src/rl_navigation/simulator_process.py` | Parche de reloj y render por GPU del proceso Luanti | Verificado en WSL2 |
 | `src/rl_navigation/manual.py` | Controles por terminal y vista local | Probado por Gabriel |
 | `src/rl_navigation/smoke.py` | Diagnóstico y prueba aleatoria breve | Probado |
 | `src/rl_navigation/evaluation.py` | Evaluación común y video opcional | Función reutilizable; CLI pendiente del agente |
@@ -41,6 +42,7 @@ Las rutas de esta tabla son relativas a la raíz `rl-navigation/`.
 | `scripts/check_simulator.py` | Comprobar reinicios, semillas y dos instancias | Prueba real del simulador |
 | `scripts/random_baseline.py` | Evaluar acciones aleatorias | Referencia sin aprendizaje |
 | `tests/test_environments.py` | Pruebas unitarias del código auxiliar | Siete casos, sin Craftium real |
+| `tests/test_simulator_process.py` | Pruebas del parche de reloj | Tres casos, sin Craftium real |
 | `configs/*.yaml` | Borradores de experimentos | Revisar antes de utilizarlos |
 | `pyproject.toml` | Paquete, dependencias y comandos CLI | Instalación editable |
 | `.gitignore` / `.gitattributes` | Exclusiones Git y finales de línea | Reglas de repositorio |
@@ -77,6 +79,7 @@ contiene varios frames apilados. Son datos relacionados con formas diferentes.
 Para CartPole crea directamente un entorno Gymnasium con el límite solicitado.
 Para Craftium importa el paquete (lo que registra sus entornos), obtiene un puerto
 UDP disponible, crea una instancia síncrona con `frameskip=1` y añade los tres wrappers.
+La resolución es la registrada por Craftium para cada habitación (64x64 en SmallRoom).
 El servidor del simulador y el SSH del equipo usan puertos distintos y cumplen
 funciones distintas; el puerto UDP del juego no se debe abrir a los compañeros.
 
@@ -85,6 +88,21 @@ funciones distintas; el puerto UDP del juego no se debe abrir a los compañeros.
 el render interno de Craftium; no impide mostrar el frame con el render humano.
 La reserva UDP se libera antes de iniciar el motor, por lo que reduce colisiones
 sin garantizar que otro proceso no tome ese puerto entre ambas operaciones.
+
+Antes del primer reset, `prepare_simulator_process` (`simulator_process.py`) ajusta
+el proceso Luanti. En Linux le carga con `LD_PRELOAD` un parche de reloj, compilado
+una sola vez con gcc en `~/.cache/rl-navigation/`. Sin él, en WSL2 Craftium deja de
+responder si pasa más de ~1 s entre dos `step`: Craftium mide la espera de Python con
+`CLOCK_MONOTONIC` y el frame con `CLOCK_MONOTONIC_RAW`; en WSL2 esos relojes avanzan
+a ritmos distintos (~1 %), el `dtime` del cliente queda negativo y el motor entra en
+un bucle de colisiones casi infinito. El parche hace que ambos relojes coincidan.
+Esto permite pausas largas (actualización de PPO, fase auxiliar de PPG) y
+`SyncVectorEnv`/`AsyncVectorEnv`; se verificó con pausas de 60 s y de 2 a 8 entornos.
+
+En WSL2 también añade `GALLIUM_DRIVER=d3d12`, para que Luanti renderice con la GPU
+en vez de llvmpipe (CPU). `RL_NAVIGATION_SOFTWARE_RENDER=1` vuelve al render por CPU.
+Con `sync_mode=True` cada entorno queda limitado a unos 60 pasos/s por el servidor
+del motor; para más velocidad se usan varios entornos en paralelo.
 
 Quien crea el entorno debe cerrarlo con `env.close()`, idealmente en `finally`.
 No hay un wrapper especial de PPO: el entorno puede servir a otros agentes.
@@ -354,6 +372,10 @@ separadas; instalar servicios no confirma acceso remoto.
 Sus acciones se ignoran. Los siete casos cubren tres transiciones de shaping,
 sparse sin éxito, historial RGB, matriz de configuraciones y valores inválidos.
 No incluyen entrenamiento, PPO/PPG ni renderizado real.
+
+`test_simulator_process.py` compila el parche de reloj y comprueba en un
+subproceso que ambos relojes coinciden; también revisa las variables del proceso
+Luanti. Las pruebas que necesitan Linux y gcc se omiten si faltan.
 
 `check_simulator.py` inicia SmallRoom, prueba soft reset, repite seed y abre dos
 instancias con igual seed para comparar distancia y puertos. Registra igualdad de

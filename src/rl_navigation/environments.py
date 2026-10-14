@@ -17,6 +17,8 @@ import warnings
 import gymnasium as gym
 import numpy as np
 
+from .simulator_process import prepare_simulator_process
+
 
 # Se agrega SOLO a la copia privada que Craftium crea para una ejecución.
 # target_pos pertenece al mod oficial de las dos habitaciones de la revisión fijada.
@@ -265,6 +267,8 @@ def make_env(config, render_mode=None):
         frameskip=1 y modo síncrono. El puerto UDP se obtiene del sistema y
         se libera antes de arrancar Luanti: reduce colisiones, pero queda
         una ventana de carrera entre reserva y uso. No garantiza exclusión.
+        En Linux, Luanti arranca con el parche de reloj (pausas largas entre
+        steps) y, en WSL2, con render por GPU; ver simulator_process.py.
     """
     if config.env_id == "CartPole-v1":
         return gym.make(config.env_id, render_mode=render_mode, max_episode_steps=config.max_episode_steps)
@@ -278,6 +282,8 @@ def make_env(config, render_mode=None):
                    max_timesteps=config.max_episode_steps, sync_mode=True,
                    offscreen_sdl=config.offscreen, minetest_conf={}, mt_port=mt_port)
     try:
+        # Antes del primer reset: el proceso Luanti se lanza al reiniciar.
+        prepare_simulator_process(env)
         env = GoalInfo(env)
         # Diagonales horizontales de referencia fijas (no se estiman por episodio).
         scale = float(np.hypot(10, 10) if "SmallRoom" in config.env_id else np.hypot(18, 24))
