@@ -1,0 +1,185 @@
+"""Actor-crítico de PPO: redes de política y de valor, y el agente que las usa.
+
+Esqueleto con firmas y formas de tensores; los cuerpos marcados con TODO los
+escribe el equipo. tests/test_actor_critic.py falla hasta completarlos.
+
+Contrato con el resto del código (ver docs/ACTOR_CRITICO.md):
+- evaluation.evaluate() usa agent.policy, agent.critic y
+  agent.act(obs, deterministic) -> (acción, log_prob, valor).
+- Los rollouts llaman act() con la observación de uno o de varios entornos.
+- El cálculo de GAE pide value() de la última observación del rollout.
+- losses.ppo_loss() llama evaluate_actions() sobre cada minibatch.
+"""
+from dataclasses import asdict
+import math
+
+import numpy as np
+import torch
+from torch import nn
+from torch.distributions import Categorical
+
+
+def layer_init(layer, std=math.sqrt(2), bias=0.0):
+    """Inicializar pesos ortogonales con ganancia std y sesgo constante; devolver la capa.
+
+    Valores habituales: sqrt(2) en capas ocultas, 0.01 en la cabeza de la
+    política (empieza casi uniforme) y 1.0 en la cabeza del crítico.
+    """
+    # TODO: nn.init.orthogonal_ sobre layer.weight y nn.init.constant_ sobre layer.bias.
+    raise NotImplementedError
+
+
+class MLPEncoder(nn.Module):
+    """Codificar observaciones vectoriales (CartPole: shape=(4,)).
+
+    Entrada float (B, D) -> salida (B, hidden_size). Sugerencia: dos capas
+    Linear + Tanh inicializadas con layer_init.
+    """
+
+    def __init__(self, input_dim, hidden_size):
+        super().__init__()
+        self.output_dim = hidden_size
+        # TODO: definir las capas.
+        raise NotImplementedError
+
+    def forward(self, obs):
+        """Devolver características (B, output_dim) a partir de obs (B, D)."""
+        raise NotImplementedError
+
+
+class CNNEncoder(nn.Module):
+    """Codificar la pila de imágenes de Craftium: (B, 12, 64, 64) en uint8.
+
+    Sugerencia (arquitectura de Nature DQN): pasar a float y dividir por 255;
+    Conv 32@8x8 stride 4, Conv 64@4x4 stride 2, Conv 64@3x3 stride 1, todas con
+    ReLU; Flatten; Linear a hidden_size + ReLU. Con 64x64 el mapa final mide
+    64x4x4 = 1024; calcularlo pasando un tensor de ceros evita fijarlo a mano.
+    """
+
+    def __init__(self, shape, hidden_size):
+        super().__init__()
+        self.output_dim = hidden_size
+        # TODO: definir convoluciones y la capa lineal final.
+        raise NotImplementedError
+
+    def forward(self, obs):
+        """Devolver características (B, output_dim) a partir de obs (B, C, H, W)."""
+        raise NotImplementedError
+
+
+def make_encoder(shape, hidden_size):
+    """Elegir MLPEncoder si shape tiene una dimensión y CNNEncoder si tiene tres."""
+    if len(shape) == 1:
+        return MLPEncoder(shape[0], hidden_size)
+    if len(shape) == 3:
+        return CNNEncoder(shape, hidden_size)
+    raise ValueError(f"Forma de observación no soportada: {shape}")
+
+
+class Policy(nn.Module):
+    """Actor: observación -> logits (B, n_actions) de una distribución categórica."""
+
+    def __init__(self, shape, n_actions, hidden_size):
+        super().__init__()
+        # TODO: self.encoder = make_encoder(...) y una cabeza Linear con std=0.01.
+        raise NotImplementedError
+
+    def forward(self, obs):
+        """Devolver logits (B, n_actions) sin normalizar."""
+        raise NotImplementedError
+
+    def distribution(self, obs):
+        """Devolver Categorical construida con los logits de obs."""
+        return Categorical(logits=self(obs))
+
+
+class Critic(nn.Module):
+    """Crítico: observación -> valor estimado V(s) con forma (B,)."""
+
+    def __init__(self, shape, hidden_size):
+        super().__init__()
+        # TODO: encoder propio (no compartido con Policy) y cabeza Linear a 1 con std=1.0.
+        raise NotImplementedError
+
+    def forward(self, obs):
+        """Devolver valores (B,); quitar la última dimensión de tamaño 1."""
+        raise NotImplementedError
+
+
+class ActorCriticAgent:
+    """Agente PPO con política y crítico separados, en el dispositivo de config.
+
+    Las redes separadas simplifican el contrato de evaluate() y la fase de
+    valor de PPG; compartir el codificador sería una variante a justificar.
+    """
+
+    def __init__(self, shape, n_actions, config):
+        self.shape, self.n_actions, self.config = tuple(shape), int(n_actions), config
+        if config.device == "auto":
+            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        else:
+            self.device = torch.device(config.device)
+        self.policy = Policy(self.shape, self.n_actions, config.hidden_size).to(self.device)
+        self.critic = Critic(self.shape, config.hidden_size).to(self.device)
+
+    def parameters(self):
+        """Devolver los parámetros de ambas redes, para un único optimizador."""
+        return list(self.policy.parameters()) + list(self.critic.parameters())
+
+    def to_tensor(self, obs):
+        """Convertir obs a tensor en el dispositivo y agregar el eje de batch si falta.
+
+        Devuelve (tensor, single). single es True si obs era una sola
+        observación con forma self.shape. Las imágenes se mantienen en uint8:
+        la normalización corresponde al codificador.
+        """
+        tensor = torch.as_tensor(np.asarray(obs), device=self.device)
+        if not tensor.is_floating_point() and tensor.dtype != torch.uint8:
+            tensor = tensor.float()
+        if tensor.dtype == torch.float64:
+            tensor = tensor.float()
+        single = tuple(tensor.shape) == self.shape
+        return (tensor.unsqueeze(0) if single else tensor), single
+
+    @torch.no_grad()
+    def act(self, obs, deterministic=False):
+        """Elegir acciones sin gradientes; devolver (acción, log_prob, valor).
+
+        Una observación -> (int, float, float). Un batch (B, *shape) -> tres
+        arreglos NumPy de forma (B,). deterministic=True elige la acción de
+        mayor probabilidad (argmax de los logits); si no, se muestrea.
+        """
+        # TODO: to_tensor, distribución de la política, acción, log_prob y valor del crítico.
+        raise NotImplementedError
+
+    def evaluate_actions(self, obs, actions):
+        """Recalcular, con gradientes, log_prob (B,), entropía (B,) y valor (B,).
+
+        obs: tensor (B, *shape); actions: tensor long (B,). Lo usa ppo_loss()
+        para comparar la política actual con la que recogió el rollout.
+        """
+        # TODO
+        raise NotImplementedError
+
+    @torch.no_grad()
+    def value(self, obs):
+        """Devolver V(obs) sin gradientes: float para una observación, NumPy (B,) para un batch."""
+        # TODO
+        raise NotImplementedError
+
+    def save(self, path, **extra):
+        """Guardar pesos y las claves config, shape y n_actions que pide evaluation.main.
+
+        extra permite agregar datos simples (por ejemplo el paso global);
+        torch.load(weights_only=True) solo acepta tensores y tipos básicos.
+        """
+        torch.save({"config": asdict(self.config), "shape": list(self.shape),
+                    "n_actions": self.n_actions, "policy": self.policy.state_dict(),
+                    "critic": self.critic.state_dict(), **extra}, path)
+
+    def load(self, path):
+        """Cargar los pesos de un checkpoint creado por save(); devolver el diccionario leído."""
+        state = torch.load(path, map_location=self.device, weights_only=True)
+        self.policy.load_state_dict(state["policy"])
+        self.critic.load_state_dict(state["critic"])
+        return state
