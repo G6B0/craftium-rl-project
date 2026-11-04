@@ -25,8 +25,10 @@ def layer_init(layer, std=math.sqrt(2), bias=0.0):
     Valores habituales: sqrt(2) en capas ocultas, 0.01 en la cabeza de la
     política (empieza casi uniforme) y 1.0 en la cabeza del crítico.
     """
-    # TODO: nn.init.orthogonal_ sobre layer.weight y nn.init.constant_ sobre layer.bias.
-    raise NotImplementedError
+    nn.init.orthogonal_(layer.weight, gain=std) # W ortogonal, escalada por gain
+    nn.init.constant_(layer.bias, bias) #todos los sesgos = 0.0
+
+    return layer
 
 
 class MLPEncoder(nn.Module):
