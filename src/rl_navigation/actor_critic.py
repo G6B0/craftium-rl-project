@@ -155,8 +155,24 @@ class ActorCriticAgent:
         arreglos NumPy de forma (B,). deterministic=True elige la acción de
         mayor probabilidad (argmax de los logits); si no, se muestrea.
         """
-        # TODO: to_tensor, distribución de la política, acción, log_prob y valor del crítico.
-        raise NotImplementedError
+        tensor, single = self.to_tensor(obs)
+        dist = self.policy.distribution(tensor)
+        if deterministic:
+            action = dist.mode
+        else:
+            action = dist.sample()
+        log_prob = dist.log_prob(action)
+        value = self.critic(tensor)
+        if single:
+            action = action.item()
+            log_prob = log_prob.item()
+            value = value.item()
+        else:
+            action = action.cpu().numpy()
+            log_prob = log_prob.cpu().numpy()
+            value = value.cpu().numpy()
+        
+        return action, log_prob, value
 
     def evaluate_actions(self, obs, actions):
         """Recalcular, con gradientes, log_prob (B,), entropía (B,) y valor (B,).
@@ -164,14 +180,22 @@ class ActorCriticAgent:
         obs: tensor (B, *shape); actions: tensor long (B,). Lo usa ppo_loss()
         para comparar la política actual con la que recogió el rollout.
         """
-        # TODO
-        raise NotImplementedError
+        dist = self.policy.distribution(obs)
+        log_prob = dist.log_prob(actions)
+        entropy = dist.entropy()
+        value = self.critic(obs)
+        return log_prob, entropy, value
 
     @torch.no_grad()
     def value(self, obs):
         """Devolver V(obs) sin gradientes: float para una observación, NumPy (B,) para un batch."""
-        # TODO
-        raise NotImplementedError
+        tensor, single = self.to_tensor(obs)
+        value = self.critic(tensor)
+        if single:
+            value = value.item()
+        else:
+            value = value.cpu().numpy()
+        return value
 
     def save(self, path, **extra):
         """Guardar pesos y las claves config, shape y n_actions que pide evaluation.main.
