@@ -64,12 +64,37 @@ class CNNEncoder(nn.Module):
     def __init__(self, shape, hidden_size):
         super().__init__()
         self.output_dim = hidden_size
-        # TODO: definir convoluciones y la capa lineal final.
-        raise NotImplementedError
+
+        self.conv1 = layer_init(nn.Conv2d(in_channels=shape[0], out_channels=32, kernel_size=8, stride=4))
+        self.conv2 = layer_init(nn.Conv2d(in_channels=32, out_channels=64, kernel_size=4, stride=2))
+        self.conv3 = layer_init(nn.Conv2d(in_channels=64, out_channels=64, kernel_size=3, stride=1))
+        self.conv = nn.Sequential(
+            self.conv1,
+            nn.ReLU(),
+            self.conv2,
+            nn.ReLU(),
+            self.conv3,
+            nn.ReLU(),
+            nn.Flatten()
+        )
+
+        with torch.no_grad():
+            salida = self.conv(torch.zeros(1, *shape))
+            n = salida.shape[1]
+        
+        self.linear = nn.Sequential(
+            layer_init(nn.Linear(n, hidden_size)),
+            nn.ReLU(),
+        )
+
+
 
     def forward(self, obs):
         """Devolver características (B, output_dim) a partir de obs (B, C, H, W)."""
-        raise NotImplementedError
+        x = obs.float() / 255.0
+        x = self.conv(x)
+        x = self.linear(x)
+        return x
 
 
 def make_encoder(shape, hidden_size):
