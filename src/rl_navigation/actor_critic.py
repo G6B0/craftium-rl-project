@@ -41,12 +41,15 @@ class MLPEncoder(nn.Module):
     def __init__(self, input_dim, hidden_size):
         super().__init__()
         self.output_dim = hidden_size
-        # TODO: definir las capas.
-        raise NotImplementedError
+        self.lineal = layer_init(nn.Linear(input_dim, hidden_size))
+        self.lineal2 = layer_init(nn.Linear(hidden_size, hidden_size))
+        self.activation = nn.Tanh()
+
 
     def forward(self, obs):
         """Devolver características (B, output_dim) a partir de obs (B, D)."""
-        raise NotImplementedError
+        x = self.activation(self.lineal(obs.float())) # Asegurarse de que la entrada sea float32
+        return self.activation(self.lineal2(x))
 
 
 class CNNEncoder(nn.Module):
@@ -83,12 +86,12 @@ class Policy(nn.Module):
 
     def __init__(self, shape, n_actions, hidden_size):
         super().__init__()
-        # TODO: self.encoder = make_encoder(...) y una cabeza Linear con std=0.01.
-        raise NotImplementedError
+        self.encoder = make_encoder(shape, hidden_size)
+        self.head = layer_init(nn.Linear(self.encoder.output_dim, n_actions), std=0.01)
 
     def forward(self, obs):
         """Devolver logits (B, n_actions) sin normalizar."""
-        raise NotImplementedError
+        return self.head(self.encoder(obs))
 
     def distribution(self, obs):
         """Devolver Categorical construida con los logits de obs."""
@@ -100,12 +103,13 @@ class Critic(nn.Module):
 
     def __init__(self, shape, hidden_size):
         super().__init__()
-        # TODO: encoder propio (no compartido con Policy) y cabeza Linear a 1 con std=1.0.
-        raise NotImplementedError
+        self.encoder = make_encoder(shape, hidden_size)
+        self.head = layer_init(nn.Linear(self.encoder.output_dim, 1), std=1.0)
+        
 
     def forward(self, obs):
         """Devolver valores (B,); quitar la última dimensión de tamaño 1."""
-        raise NotImplementedError
+        return self.head(self.encoder(obs)).squeeze(-1)
 
 
 class ActorCriticAgent:
