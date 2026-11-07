@@ -105,3 +105,27 @@ def test_resume_continua_desde_el_contador_guardado(tmp_path):
     rows = [json.loads(l) for l in (tmp_path / "run" / "metrics.jsonl").read_text().splitlines()]
     steps = [r["step"] for r in rows if r["kind"] == "train"]
     assert steps == [64, 128, 192, 256]  # el segundo run no reinicia el contador
+
+
+# --- reward_scale ---------------------------------------------------------- #
+def test_reward_scale_escala_la_recompensa_de_entrenamiento():
+    from rl_navigation.training import make_vector_env
+    config = Config(env_id="CartPole-v1").validate()
+    for scale, esperado in ((1.0, 1.0), (0.01, 0.01)):
+        envs = make_vector_env(config, 2, scale)
+        try:
+            envs.reset(seed=[0, 1])
+            _, rewards, *_ = envs.step(np.array([0, 1]))
+            np.testing.assert_allclose(rewards, esperado)
+        finally:
+            envs.close()
+
+
+def test_reward_scale_no_cambia_el_retorno_registrado(tmp_path):
+    # El retorno de entrenamiento se registra en unidades originales (CartPole: ≥ ~8 por episodio).
+    train(tiny_config(tmp_path), n_envs=2, reward_scale=0.01)
+    rows = [json.loads(l) for l in (tmp_path / "run" / "metrics.jsonl").read_text().splitlines()]
+    returns = [r["mean_train_return"] for r in rows if r["kind"] == "train" and r["mean_train_return"]]
+    assert returns and min(returns) > 5
+    info = json.loads((tmp_path / "run" / "run_info.json").read_text())
+    assert info["reward_scale"] == 0.01

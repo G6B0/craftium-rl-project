@@ -5,6 +5,10 @@ Usa tal cual lo ya hecho por el equipo:
   * ``compute_gae`` (``gae.py``).
   * ``evaluate()`` para la evaluación periódica y final.
 
+Con ``algorithm: ppg`` el mismo bucle agrega la fase auxiliar de PPG (``ppg.py``,
+adaptado de CleanRL): cada ``aux_interval`` actualizaciones se destila el valor
+en el encoder. La fase de política es idéntica a la de PPO.
+
 ``RolloutBuffer`` de este archivo es PROVISORIO, hasta que Kaori entregue el suyo.
 Para cambiarlo basta con que el nuevo buffer ofrezca lo mismo que se usa en
 ``collect_rollout`` y ``update`` (ver los comentarios ``# CONTRATO BUFFER``).
@@ -38,6 +42,7 @@ from .environments import make_env
 from .evaluation import evaluate
 from .gae import compute_gae
 from .losses import ppo_loss
+from .ppg import AuxBuffer, PPGAgent, auxiliary_phase, check_aux_memory
 
 SAVE_EVERY_SECONDS = 60.0
 
@@ -127,12 +132,29 @@ def _append_jsonl(path, row):
         f.write(json.dumps(_builtin(row), ensure_ascii=False, allow_nan=False) + "\n")
 
 
-def make_vector_env(config, n_envs):
-    """Entornos en paralelo. Craftium usa procesos (``AsyncVectorEnv``)."""
-    fns = [lambda: make_env(config) for _ in range(n_envs)]
+def make_vector_env(config, n_envs, reward_scale=1.0):
+    """Entornos en paralelo. Craftium usa procesos (``AsyncVectorEnv``).
+
+    ``reward_scale`` multiplica la recompensa SOLO en entrenamiento (``evaluate()``
+    crea sus propios entornos y mide con la recompensa base).
+    """
+    def make_one():
+        env = make_env(config)
+        if reward_scale != 1.0:
+            env = gym.wrappers.TransformReward(env, lambda r: r * reward_scale)
+        return env
+
+    fns = [make_one for _ in range(n_envs)]
     if config.env_id.startswith("Craftium") and n_envs > 1:
         return gym.vector.AsyncVectorEnv(fns)
     return gym.vector.SyncVectorEnv(fns)
+
+
+def build_agent(config, obs_shape, n_actions):
+    """Agente según ``config.algorithm``. (``make_agent`` de Gabriel debería hacer lo mismo.)"""
+    if config.algorithm == "ppg":
+        return PPGAgent(obs_shape, n_actions, config)
+    return ActorCriticAgent(obs_shape, n_actions, config)
 
 
 def _final_values(agent, infos, terminated, truncated, n_envs):
@@ -157,8 +179,11 @@ def _explained_variance(values, returns):
 # --------------------------------------------------------------------------- #
 # Recolección y actualización
 # --------------------------------------------------------------------------- #
-def collect_rollout(agent, envs, buffer, obs, ep_return, ep_len):
-    """Llena el buffer. Devuelve ``(obs_siguiente, last_value, episodios_terminados)``."""
+def collect_rollout(agent, envs, buffer, obs, ep_return, ep_len, reward_scale=1.0):
+    """Llena el buffer. Devuelve ``(obs_siguiente, last_value, episodios_terminados)``.
+
+    Los retornos de episodio se registran en unidades ORIGINALES (se deshace ``reward_scale``).
+    """
     n_envs = buffer.n_envs
     finished = []  # (retorno_de_entrenamiento, largo, exito|None)
     for t in range(buffer.n_steps):
@@ -171,7 +196,7 @@ def collect_rollout(agent, envs, buffer, obs, ep_return, ep_len):
         # CONTRATO BUFFER: add(t, obs, action, reward, log_prob, value, terminated, truncated, final_value)
         buffer.add(t, obs, actions, rewards, log_probs, values, term, trunc_only, final_values)
 
-        ep_return += rewards
+        ep_return += rewards / reward_scale
         ep_len += 1
         for i in np.flatnonzero(term | trunc):
             final_info = infos.get("final_info", [None] * n_envs)[i] or {}
@@ -185,7 +210,7 @@ def collect_rollout(agent, envs, buffer, obs, ep_return, ep_len):
 
 
 def update(agent, optimizer, buffer, last_value, config, rng):
-    """GAE + épocas de PPO. Devuelve el diccionario de métricas de la actualización."""
+    """GAE + épocas de PPO. Devuelve ``(métricas, returns)``; PPG reusa los retornos."""
     # CONTRATO BUFFER: rewards, values, terminated, truncated y final_values con forma (T, n_envs)
     advantages, returns = compute_gae(
         buffer.rewards, buffer.values, buffer.terminated, buffer.truncated,
@@ -216,7 +241,7 @@ def update(agent, optimizer, buffer, last_value, config, rng):
     metrics["explained_variance"] = _explained_variance(buffer.values, returns)
     metrics["epochs_run"] = epochs_run
     metrics["stopped_early_kl"] = stopped_early
-    return metrics
+    return metrics, returns
 
 
 # --------------------------------------------------------------------------- #
@@ -239,25 +264,34 @@ def load_train_state(agent, optimizer, out_dir):
 # --------------------------------------------------------------------------- #
 # Entrenamiento
 # --------------------------------------------------------------------------- #
-def train(config, n_envs=None, resume=False):
+def train(config, n_envs=None, resume=False, reward_scale=None):
     """Entrena PPO según ``config`` y devuelve el resultado de la evaluación final.
 
     Args:
         config: ``Config`` (ya validada).
         n_envs: entornos en paralelo. ``None`` → ``config.n_envs`` si existe, si no 1.
-        resume: retoma desde ``checkpoint.pt`` y ``train_state.pt`` de ``output_dir``.
+        resume: retoma desde ``checkpoint.pt`` y ``train_state.pt`` de ``output_dir``
+            (pasar el mismo ``reward_scale`` que en la corrida original).
+        reward_scale: factor de la recompensa de ENTRENAMIENTO. ``None`` → ``config.reward_scale``
+            si existe, si no 1.0. Útil cuando los retornos son grandes (p. ej. ±100):
+            la cabeza lineal del crítico de PPG, sobre features desacoplados, no los
+            aprende bien (CleanRL lo evita con ``NormalizeReward``). Usar el mismo valor
+            en PPO y PPG para que la comparación sea justa.
     """
     n_envs = n_envs or getattr(config, "n_envs", 1)
+    reward_scale = float(reward_scale or getattr(config, "reward_scale", 1.0))
+    if reward_scale <= 0:
+        raise ValueError("reward_scale debe ser positivo")
     out_dir = Path(config.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     seed_everything(config.seed, config.torch_threads)
     rng = np.random.default_rng(config.seed)
 
-    envs = make_vector_env(config, n_envs)
+    envs = make_vector_env(config, n_envs, reward_scale)
     try:
         obs_shape = tuple(envs.single_observation_space.shape)
         n_actions = int(envs.single_action_space.n)
-        agent = ActorCriticAgent(obs_shape, n_actions, config)
+        agent = build_agent(config, obs_shape, n_actions)
         optimizer = torch.optim.Adam(agent.parameters(), lr=config.learning_rate, eps=1e-5)
 
         step, n_update = 0, 0
@@ -277,16 +311,22 @@ def train(config, n_envs=None, resume=False):
         buffer = RolloutBuffer(config.rollout_steps, n_envs, sample.shape[1:], sample.dtype)
         ep_return, ep_len = np.zeros(n_envs, dtype=np.float64), np.zeros(n_envs, dtype=np.int64)
 
+        aux = None
+        if config.algorithm == "ppg":
+            mib = check_aux_memory(config, n_envs, sample.shape[1:], sample.dtype)
+            aux = AuxBuffer(config.rollout_steps, n_envs, config.aux_interval, sample.shape[1:], sample.dtype)
+            print(f"PPG: buffer auxiliar de {mib:.0f} MiB, fase auxiliar cada {config.aux_interval} actualizaciones")
+
         t_start = time.time()
         step_at_start = step
         last_save = time.time()
         while step < config.total_steps:
             t_rollout = time.time()
-            obs, last_value, finished = collect_rollout(agent, envs, buffer, obs, ep_return, ep_len)
+            obs, last_value, finished = collect_rollout(agent, envs, buffer, obs, ep_return, ep_len, reward_scale)
             step += steps_per_update
             n_update += 1
 
-            stats = update(agent, optimizer, buffer, last_value, config, rng)
+            stats, returns = update(agent, optimizer, buffer, last_value, config, rng)
             elapsed = time.time() - t_start
             successes = [s for _, _, s in finished if s is not None]
             row = {
@@ -302,6 +342,20 @@ def train(config, n_envs=None, resume=False):
             print(f"[{step:>9}] ret={row['mean_train_return']} kl={stats['approx_kl']:.4f} "
                   f"ent={stats['entropy']:.3f} ev={stats['explained_variance']:.2f} "
                   f"sps={row['steps_per_second']:.0f}", flush=True)
+
+            if aux is not None:
+                aux.add(buffer.obs, returns)
+                if aux.full:  # al reanudar, una fase a medias se pierde: el contador parte en 0
+                    t_aux = time.time()
+                    aux_stats = auxiliary_phase(agent, optimizer, aux, config, rng)
+                    aux.reset()
+                    _append_jsonl(metrics_path, {
+                        "kind": "aux", "update": n_update, "step": step,
+                        "seconds": time.time() - t_start, "aux_seconds": time.time() - t_aux,
+                        **aux_stats,
+                    })
+                    print(f"  aux: kl={aux_stats['aux_kl']:.4f} aux_v={aux_stats['aux_value_loss']:.3f} "
+                          f"({time.time() - t_aux:.1f}s)", flush=True)
 
             if step >= next_eval:
                 result = evaluate(agent, config, seed_start=config.eval_seed)
@@ -325,7 +379,7 @@ def train(config, n_envs=None, resume=False):
         final = evaluate(agent, config, config.final_eval_episodes, config.final_eval_seed)
         write_json(out_dir / "evaluation.json", _builtin(final))
         write_json(out_dir / "run_info.json", {
-            "git_sha": _git_sha(), "n_envs": n_envs, "total_steps": step,
+            "git_sha": _git_sha(), "n_envs": n_envs, "reward_scale": reward_scale, "total_steps": step,
             "steps_this_run": step - step_at_start, "seconds": time.time() - t_start,
         })
         print({k: v for k, v in final.items() if k != "episodes"})
@@ -335,9 +389,11 @@ def train(config, n_envs=None, resume=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Entrena PPO propio.")
+    parser = argparse.ArgumentParser(description="Entrena PPO propio o PPG adaptado (según algorithm).")
     parser.add_argument("--config", required=True, help="YAML, p. ej. configs/cartpole_ppo.yaml")
     parser.add_argument("--n-envs", type=int, default=None, help="entornos en paralelo")
+    parser.add_argument("--reward-scale", type=float, default=None,
+                        help="factor de la recompensa de entrenamiento (la evaluación no cambia)")
     parser.add_argument("--output-dir", default=None, help="reemplaza output_dir del YAML")
     parser.add_argument("--resume", action="store_true", help="retomar desde output_dir")
     args = parser.parse_args()
@@ -345,7 +401,7 @@ def main():
     config = Config.load(args.config)
     if args.output_dir:
         config.output_dir = args.output_dir
-    train(config, n_envs=args.n_envs, resume=args.resume)
+    train(config, n_envs=args.n_envs, resume=args.resume, reward_scale=args.reward_scale)
 
 
 if __name__ == "__main__":
