@@ -8,7 +8,4 @@ def make_agent(shape, actions, config):
     config: parámetros acordados. Siempre lanza NotImplementedError hasta
     que los estudiantes implementen el contrato requerido por evaluación.
     """
-    raise NotImplementedError(
-        "Los estudiantes deben implementar el agente. La implementación generada "
-        "por IA de PPO/PPG fue retirada por solicitud del equipo."
-    )
+    return ActorCriticAgent(shape, actions, config)

@@ -137,6 +137,17 @@ Para explorar Room, usar:
 python -m rl_navigation.manual --env Craftium/Room-v0
 ```
 
+Para recuperar el control por pasos, sin acciones automáticas entre comandos:
+
+```bash
+python -m rl_navigation.manual --env Craftium/SmallRoom-v0 --step-mode
+```
+
+En ese modo, cada número y Enter avanza un paso; esperar no consume pasos.
+La ventana sigue atendiendo eventos. Las pausas largas ya no bloquean el
+simulador gracias al parche de reloj de `make_env` (ver docs/CODIGO.md).
+El modo continuo sigue siendo el predeterminado.
+
 Se abre una ventana con la vista del agente mediante WSLg. Las acciones se escriben
 en **la terminal**, confirmando cada una con Enter:
 
@@ -148,7 +159,11 @@ en **la terminal**, confirmando cada una con Enter:
 | `r` | Reiniciar el episodio |
 | `q` | Salir |
 
-Es una exploración paso a paso, no un control continuo con WASD o el mouse.
+Cada número ejecuta una acción manual; entre comandos se envía la acción 0 a una
+cadencia solicitada de 30 pasos/s. **El tiempo del entorno sigue avanzando mientras
+esperas**. No es una pausa ni un control con WASD o el mouse. La ventana muestra
+el primer frame sin necesitar introducir una acción. Para salir, usar q o cerrar
+la ventana. `--fps` ajusta la cadencia de este visor, no la de los entrenamientos.
 La terminal muestra distancia al objetivo, recompensa base, shaping y éxito.
 Esta herramienta utiliza recompensa shaped; la prueba `rl-smoke` utiliza acciones
 aleatorias. Ninguna de las dos entrena un agente.

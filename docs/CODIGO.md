@@ -189,28 +189,54 @@ en `info` y no se concatenan a la observación.
 python -m rl_navigation.manual --env Craftium/SmallRoom-v0
 ```
 
-`main()` procesa `--env` y `--onscreen`, crea un entorno con recompensa shaped
-y render humano, reinicia con seed 123 y espera una entrada en la terminal.
-Cada acción requiere Enter. No hay WASD ni movimiento continuo con el mouse.
+El manual ejecuta el motor en un proceso separado usando render_mode='rgb_array'.
+El proceso principal muestra esas imágenes con Pygame y lee la terminal sin
+bloquear usando select. El primer frame se muestra después del reset, sin necesitar
+una acción inicial. La cadencia solicitada es 30 pasos/s y se cambia con --fps.
 
 | Entrada | Resultado |
 |---|---|
-| `0` | Acción de espera |
-| `1` | Avanzar una acción |
-| `2` / `3` | Girar en sentidos opuestos |
-| `r` | Reiniciar sin seed explícita |
-| `q` | Salir y cerrar el simulador |
-| Otra entrada | Ignorar y volver a pedir acción |
+| `0` | Una acción de espera |
+| `1` | Una acción de avance |
+| `2` / `3` | Una acción de giro en sentidos opuestos |
+| `r` | Reiniciar el episodio |
+| `q`, EOF o cerrar ventana | Solicitar salida y cierre del motor |
+| Otro valor | Mostrar mensaje de acción inválida |
 
-Después de una acción válida, renderiza e imprime distancia, recompensa base,
-bonus y éxito. Si hay terminated o truncated, muestra «Fin del episodio» y
-reinicia automáticamente. El comando `r` y ese reinicio no llaman render
-inmediatamente: la ventana se actualiza con la siguiente acción renderizada.
-La tecla `q` se introduce en la terminal, no en la ventana del juego.
+Cada número se confirma con Enter y se aplica una vez. **Entre comandos se
+aplica 0 continuamente: el tiempo del mundo y el límite del episodio avanzan**.
+No es una pausa real ni un controlador de aprendizaje. Al terminar o truncar,
+el worker reinicia automáticamente; los mensajes de control se imprimen en terminal.
 
-`--onscreen` desactiva el modo SDL offscreen del motor; no es necesario para la
-ventana de visualización que Gabriel ya probó. Una sesión SSH normal no reenvía
-esta ventana: el servidor tiene X11Forwarding desactivado.
+Con `--step-mode`, el worker espera comandos consultando la cola con un plazo
+de 0.05 s para poder atender la señal de salida. No ejecuta acciones 0 automáticas:
+cada comando numérico corresponde a un solo step. El visor sigue funcionando y,
+con el parche de reloj de `make_env`, las pausas largas ya no bloquean el simulador.
+
+### Funciones y comunicación
+
+- `_environment_worker`: único dueño del entorno; reinicia con seed 123, aplica
+  comandos y acciones 0, publica imágenes y eventos, y cierra en finally.
+- `start_and_report`: adapta el arranque del motor para publicar su PID y carpeta.
+- `_read_terminal`: consulta si existe una línea completa; no espera bloqueando
+  el visor. EOF se interpreta como salida.
+- `_stop_engine`: en un cierre forzado, comprueba PID, carpeta y ejecutable antes
+  de terminar solamente el motor registrado.
+- `main`: inicia multiprocessing con spawn, atiende eventos y muestra frames.
+
+Hay una cola de comandos, una cola pequeña de frames, una cola de eventos y una
+señal de parada. Si el consumidor es lento, se descartan frames; la simulación no
+espera a que el usuario mire la imagen. Los errores del worker se muestran y
+solicitan cierre. Esto mantiene la interfaz fuera de una recepción C bloqueante;
+no corrige todos los errores internos que pueda tener Craftium.
+
+Al salir, el proceso principal permite un cierre limpio durante hasta 45 segundos.
+Si el worker no responde, termina ese proceso y limpia su motor registrado.
+No se matan otras instancias del equipo. Si se sale antes de recibir la notificación
+del PID, esa identificación puede no estar disponible; evitar cerrar durante
+el arranque salvo que sea necesario. El visor requiere Linux/WSLg y su ventana
+no se reenvía automáticamente mediante SSH. --onscreen afecta el motor interno,
+no la ventana del visor, y puede abrir además una ventana de Luanti.
 
 ## Diagnóstico y prueba: `smoke.py`
 
