@@ -1,12 +1,16 @@
-# Borrador para el futuro PPG; los campos omitidos usan los valores de Config.
-# Su implementación fue retirada y queda a cargo de los estudiantes.
+# PPG en CartPole: prueba de la lógica sin Craftium. Ejecutar con --reward-scale 0.01
+# (sin escalar, la cabeza lineal del crítico no aprende retornos de ~100 y PPG es inestable).
 algorithm: ppg
 env_id: CartPole-v1
 reward_mode: native
 seed: 100
 total_steps: 200000
-epochs: 3
-aux_interval: 8
-aux_epochs: 6
-output_dir: results/cartpole-ppg-100
-
+rollout_steps: 256        # por entorno; con 4 entornos son 1024 pasos por actualización
+batch_size: 128           # 8 minibatches por actualización
+epochs: 4                 # el paper usa E_pi = 1; en CartPole 4 épocas con lr 1e-3 fue más estable
+learning_rate: 0.001
+aux_interval: 8           # N_pi
+aux_epochs: 6             # E_aux
+aux_kl_coef: 1.0          # beta_clone
+aux_memory_mib: 1024
+output_dir: results/cartpole-ppg-100b
