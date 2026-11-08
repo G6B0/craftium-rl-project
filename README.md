@@ -212,6 +212,32 @@ en vez de `rl-train`/`rl-evaluate` por la misma razón.
 - Pendiente de decidir antes de la comparación final: PPO usa la CNN de `actor_critic.py` y
   PPG la IMPALA de CleanRL, así que hoy difieren en red además de algoritmo.
 
+### Ver agentes y hacer videos y gráficos
+
+Mismas condiciones que arriba (venv y `PYTHONPATH="$PWD/src"`). Las ventanas usan WSLg.
+
+| Qué | Comando |
+| --- | --- |
+| Ver CartPole sin entrenar y entrenado | `python scripts/ver_agente_cartpole.py results/<corrida>/checkpoint.pt` |
+| Ver un agente en Craftium | `python scripts/ver_agente_craftium.py [results/<corrida>/checkpoint.pt]` |
+| Guardar checkpoints intermedios mientras entrena | `bash scripts/guardar_snapshots.sh results/<corrida> &` |
+| Video antes/después (MP4) | `python scripts/video_agente.py results/<corrida> antes-despues.mp4 --pasos 0 final` |
+| Video de progresión | `python scripts/video_agente.py results/<corrida> progresion.mp4 --pasos 0 12000 16000 final --progresion --semillas 0 1 2 3` |
+| Imagen fija de un video de Craftium | `python scripts/imagen_fija.py antes-despues.mp4 portada.png` |
+| Gráfico CartPole / SmallRoom | `python scripts/grafico_cartpole.py results/<carpeta> cartpole.png` · `python scripts/grafico_smallroom.py results/<carpeta> smallroom.png` |
+
+- Los gráficos esperan subcarpetas `cartpole-ppo`, `cartpole-ppg`, `smallroom-ppo` y
+  `smallroom-ppg` dentro de `results/<carpeta>`, y muestran un panel por algoritmo: no comparan.
+- `--semillas`, `--progresion` y `--antes-falla` eligen qué episodio mostrar; en la
+  presentación hay que decir que es un episodio elegido, no el promedio.
+- En SmallRoom los episodios varían mucho (Craftium no repite exactamente el episodio con la
+  misma semilla); para mostrar el aprendizaje sirve más el gráfico que un video de progresión.
+- Canva no acepta MP4 subidos por la API: se sube la imagen fija y luego se arrastra el MP4
+  encima en el editor.
+- Los resultados de la presentación del 9 de noviembre están en el servidor, en
+  `~gabriel/projects/craftium-rl-project/results/presentacion/` (fuera de Git; `cadena.log`
+  registra qué se corrió).
+
 Para desarrollar, usar la copia independiente de cada integrante descrita en
 [GIT.md](docs/GIT.md); la base compartida del servidor permanece en `main`.
 Coordinar qué componentes modifica cada integrante.
