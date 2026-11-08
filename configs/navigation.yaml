@@ -1,5 +1,6 @@
-# Borrador histórico de navegación; no ejecuta un algoritmo ni fija el alcance final.
-# Los campos ausentes toman sus valores de Config; PPO/PPG están por implementar.
+# Base de la matriz de experiments.py (borrador; el alcance final está por decidir).
+# Los campos ausentes toman sus valores de Config. Para entrenar una corrida suelta
+# en SmallRoom usar configs/smallroom_ppo.yaml o configs/smallroom_ppg.yaml.
 algorithm: ppo
 env_id: Craftium/SmallRoom-v0
 reward_mode: sparse

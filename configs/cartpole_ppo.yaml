@@ -1,5 +1,6 @@
-# Borrador para validar el futuro PPO de los estudiantes en CartPole.
-# No contiene una implementación y no implica que rl-train ya esté disponible.
+# PPO propio en CartPole: validación rápida sin Craftium (criterio: retorno ≥450
+# en 100 episodios con 3 semillas). Ejecutar:
+#   python -m rl_navigation.training --config configs/cartpole_ppo.yaml --n-envs 4
 algorithm: ppo
 env_id: CartPole-v1
 reward_mode: native

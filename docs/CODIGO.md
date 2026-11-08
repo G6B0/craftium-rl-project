@@ -29,11 +29,17 @@ Las rutas de esta tabla son relativas a la raíz `rl-navigation/`.
 | `src/rl_navigation/simulator_process.py` | Parche de reloj y render por GPU del proceso Luanti | Verificado en WSL2 |
 | `src/rl_navigation/manual.py` | Controles por terminal y vista local | Probado por Gabriel |
 | `src/rl_navigation/smoke.py` | Diagnóstico y prueba aleatoria breve | Probado |
-| `src/rl_navigation/evaluation.py` | Evaluación común y video opcional | Función reutilizable; CLI pendiente del agente |
-| `src/rl_navigation/experiments.py` | Generar matriz de configuraciones | Borrador histórico; no entrena |
+| `src/rl_navigation/evaluation.py` | Evaluación común y video opcional | Función y CLI funcionan con PPO y PPG |
+| `src/rl_navigation/experiments.py` | Generar matriz de configuraciones | Borrador; `--run` entrena con un solo entorno |
 | `src/rl_navigation/analysis.py` | Leer métricas y producir tablas/gráficos | Depende del formato de resultados |
-| `src/rl_navigation/agents.py` | Reservar fábrica de agentes | Por implementar por estudiantes |
-| `src/rl_navigation/training.py` | Reservar entrenamiento | Por implementar por estudiantes |
+| `src/rl_navigation/actor_critic.py` | Redes (MLP/CNN) y agente PPO | Equipo (Gabriel); con pruebas |
+| `src/rl_navigation/losses.py` | Pérdidas de PPO | Equipo (Gabriel); con pruebas |
+| `src/rl_navigation/agents.py` | Fábrica de agentes según `algorithm` | Funciona (PPO y PPG) |
+| `src/rl_navigation/rollout.py` | Buffer y recolección de rollouts | Equipo (Kaori); con pruebas, aún no lo usa `training.py` |
+| `src/rl_navigation/gae.py` | GAE y retornos | Equipo (Joaquín); con pruebas |
+| `src/rl_navigation/training.py` | Bucle de entrenamiento PPO/PPG | Equipo (Joaquín); aprende CartPole |
+| `src/rl_navigation/ppg.py` | PPG adaptado de CleanRL | Código externo adaptado (licencia MIT) |
+| `scripts/pilot_rollout.py` | Piloto de velocidad y memoria | Equipo (Kaori) |
 | `scripts/setup_ubuntu.sh` | Instalar dependencias en Ubuntu | Preparación inicial |
 | `scripts/build_craftium.sh` | Descargar, compilar y empaquetar Craftium | Preparación inicial |
 | `scripts/provision_wsl.sh` | Preparar la copia de Gabriel dentro de WSL | Específico de este servidor |
@@ -43,7 +49,8 @@ Las rutas de esta tabla son relativas a la raíz `rl-navigation/`.
 | `scripts/random_baseline.py` | Evaluar acciones aleatorias | Referencia sin aprendizaje |
 | `tests/test_environments.py` | Pruebas unitarias del código auxiliar | Siete casos, sin Craftium real |
 | `tests/test_simulator_process.py` | Pruebas del parche de reloj | Tres casos, sin Craftium real |
-| `configs/*.yaml` | Borradores de experimentos | Revisar antes de utilizarlos |
+| `configs/cartpole_*.yaml`, `configs/smallroom_*.yaml` | Corridas de PPO y PPG | Listas para usar (ver README, «Entrenar») |
+| `configs/navigation.yaml` | Base de la matriz de `experiments.py` | Borrador |
 | `pyproject.toml` | Paquete, dependencias y comandos CLI | Instalación editable |
 | `.gitignore` / `.gitattributes` | Exclusiones Git y finales de línea | Reglas de repositorio |
 | `README.md` / `docs/SERVIDOR.md` | Operación local y remota | Guías de uso |
