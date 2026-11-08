@@ -44,6 +44,10 @@ class Config:
     aux_epochs: int = 6
     aux_kl_coef: float = 1.0
     aux_memory_mib: int = 1024
+    # Rollouts completos por minibatch de la fase auxiliar de PPG; 0 = uno por entorno (n_envs).
+    # Con imágenes conviene 2: con 8 entornos, 8 rollouts (4096 imágenes) + Luanti en la GPU
+    # desbordan los 8 GB y la fase auxiliar se vuelve ~7 veces más lenta.
+    aux_rollouts_per_minibatch: int = 0
     device: str = "auto"
     torch_threads: int = 4
     eval_interval: int = 25_000
@@ -76,6 +80,8 @@ class Config:
                      "final_eval_episodes"):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} debe ser positivo")
+        if self.aux_rollouts_per_minibatch < 0:
+            raise ValueError("aux_rollouts_per_minibatch debe ser 0 (uno por entorno) o positivo")
         if not (0 < self.gamma <= 1 and 0 <= self.gae_lambda <= 1):
             raise ValueError("Descuento o lambda fuera de rango")
         if self.learning_rate <= 0 or self.max_grad_norm <= 0 or not 0 < self.clip_epsilon < 1:

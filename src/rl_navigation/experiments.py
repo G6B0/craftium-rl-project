@@ -1,7 +1,8 @@
 """Borrador de matriz factorial: listar configuraciones no ejecuta entrenamiento.
 
 Conserva el plan anterior de 40 ejecuciones; debe revisarse con el docente.
---run depende de train(), actualmente sin implementación.
+--run llama a train() con un solo entorno por corrida (lento en Craftium); para
+corridas sueltas con varios entornos usar rl_navigation.training --n-envs.
 """
 import argparse
 from dataclasses import replace
@@ -27,7 +28,7 @@ def matrix(base, output):
 
 
 def main():
-    """Mostrar el borrador de configuraciones; --run falla hasta implementar train."""
+    """Mostrar las configuraciones; con --run las entrena una tras otra."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/navigation.yaml")
     parser.add_argument("--output", default="results/final")

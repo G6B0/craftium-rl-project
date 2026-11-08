@@ -1,0 +1,32 @@
+# PPG adaptado (CleanRL) en Craftium SmallRoom, con los MISMOS hiperparámetros de
+# fase de política que smallroom_ppo.yaml; solo cambian algorithm, aux_* y output_dir.
+# Ejecutar con 8 entornos:
+#   python -m rl_navigation.training --config configs/smallroom_ppg.yaml --n-envs 8
+# La recompensa ya es pequeña (sparse 0/1, shaped acotada), así que NO usar
+# --reward-scale como en CartPole (o usar el mismo valor en PPO).
+algorithm: ppg
+env_id: Craftium/SmallRoom-v0
+reward_mode: shaped        # para la variante sin shaping: sparse (y cambiar output_dir)
+seed: 100
+total_steps: 1000000
+rollout_steps: 512         # por entorno: 512 × 8 entornos = 4096 pasos por actualización
+batch_size: 64
+epochs: 3
+hidden_size: 256
+stack_frames: 4
+max_episode_steps: 500
+gamma: 0.99
+gae_lambda: 0.95
+aux_interval: 8            # N_pi: una fase auxiliar cada 8 actualizaciones
+aux_epochs: 6              # E_aux
+aux_kl_coef: 1.0           # beta_clone
+# Buffer auxiliar = 8 actualizaciones × 4096 obs × 12×64×64 bytes ≈ 1536 MiB con 8 entornos.
+# Con 1024 (valor por defecto) la corrida se detiene al arrancar.
+aux_memory_mib: 2048
+# 2 rollouts (1024 imágenes) por minibatch auxiliar: medido el 2026-11-08 con 8 entornos,
+# la fase auxiliar tardó 6 s en vez de 41–114 s con el valor por defecto (8 rollouts).
+aux_rollouts_per_minibatch: 2
+eval_interval: 100000
+eval_episodes: 10
+final_eval_episodes: 100
+output_dir: results/smallroom-ppg-shaped-seed100

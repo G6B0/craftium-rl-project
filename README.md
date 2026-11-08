@@ -1,11 +1,12 @@
 # Proyecto universitario de aprendizaje por refuerzo
 
-Esta carpeta conserva herramientas de instalación, exploración de Craftium y análisis.
-**PPO, PPG, sus redes, buffers, GAE y el entrenamiento deben ser implementados por los estudiantes.**
-Las soluciones generadas por IA fueron retiradas de Windows y Ubuntu por solicitud del equipo.
-`agents.py` y `training.py` contienen únicamente puntos de integración sin implementación.
-Los comandos de entrenamiento y carga de agentes no funcionan hasta que el equipo los implemente.
-Las configuraciones y la matriz de experimentos anteriores son borradores, no decisiones definitivas.
+Esta carpeta contiene el PPO propio del equipo, PPG adaptado de CleanRL, el entorno
+Craftium instrumentado y herramientas de instalación, exploración y análisis.
+El actor-crítico y las pérdidas (`actor_critic.py`, `losses.py`), los rollouts y el buffer
+(`rollout.py`), GAE (`gae.py`) y el bucle de entrenamiento (`training.py`) son del equipo;
+`ppg.py` es código de CleanRL adaptado (ver su encabezado). PPO y PPG ya aprenden CartPole;
+en Craftium falta comprobarlo (ver [Entrenar](#entrenar)).
+La matriz de experimentos (`experiments.py`) sigue siendo un borrador, no una decisión definitiva.
 
 La [guía completa del código](docs/CODIGO.md) explica cada archivo, los controles,
 wrappers, recompensas, imágenes, configuración, evaluación, instalación y servidor.
@@ -183,19 +184,41 @@ Orden recomendado:
 4. Implementar PPO ustedes mismos y validarlo primero en CartPole.
 5. Integrarlo con Craftium; después incorporar la comparación y recompensas acordadas.
 
-Los puntos de integración `agents.py` y `training.py` siguen sin implementar.
-`rl-train`, la carga de modelos y los experimentos de entrenamiento no están
-disponibles hasta que el equipo los construya. Los comandos de arriba sí corresponden
-a herramientas existentes.
+### Entrenar
+
+Desde la carpeta del proyecto, con el entorno activado y `export PYTHONPATH="$PWD/src"`
+(sin él se usa la copia base, que corre a 512×512). Usar `python -m rl_navigation...`
+en vez de `rl-train`/`rl-evaluate` por la misma razón.
+
+| Qué | Comando | Duración aprox. |
+| --- | --- | --- |
+| PPO en CartPole | `python -m rl_navigation.training --config configs/cartpole_ppo.yaml --n-envs 4` | minutos |
+| PPG en CartPole | `python -m rl_navigation.training --config configs/cartpole_ppg.yaml --n-envs 4 --reward-scale 0.01` | minutos |
+| PPO en SmallRoom | `python -m rl_navigation.training --config configs/smallroom_ppo.yaml --n-envs 8` | ~1 h + evaluación final |
+| PPG en SmallRoom | `python -m rl_navigation.training --config configs/smallroom_ppg.yaml --n-envs 8` | algo más que PPO |
+| Evaluar un checkpoint | `python -m rl_navigation.evaluation results/<corrida>/checkpoint.pt --episodes 20 --output results/<corrida>/eval.json` | |
+
+- Velocidad medida en SmallRoom (RTX 4060, 2026-11-08): ~320 pasos/s con PPO y 8 entornos,
+  ~196 con 4. PPG es algo más lento y además tiene la fase auxiliar.
+- Cada corrida escribe en su `output_dir`: `config.yaml`, `metrics.jsonl`, `checkpoint.pt`,
+  `train_state.pt`, `evaluation.json` y `run_info.json`. Si se corta, se retoma con
+  `--resume` (y el mismo `--n-envs` y `--reward-scale`).
+- `smallroom_ppo.yaml` y `smallroom_ppg.yaml` comparten hiperparámetros a propósito; si se
+  cambia uno, cambiar el otro. Para la variante sin shaping, copiar el YAML con
+  `reward_mode: sparse` y otro `output_dir`.
+- En la consola: `ret` = retorno medio de entrenamiento, `kl` = cambio de la política,
+  `ent` = entropía, `ev` = varianza explicada del crítico; cada `eval_interval` se imprime
+  la tasa de éxito con recompensa base.
+- Pendiente de decidir antes de la comparación final: PPO usa la CNN de `actor_critic.py` y
+  PPG la IMPALA de CleanRL, así que hoy difieren en red además de algoritmo.
 
 Para desarrollar, usar la copia independiente de cada integrante descrita en
 [GIT.md](docs/GIT.md); la base compartida del servidor permanece en `main`.
 Coordinar qué componentes modifica cada integrante.
 Guardar salidas en `results/$USER/` y no cambiar paquetes del entorno Python común
 sin acordarlo. Inicialmente ejecutar **un entrenamiento con GPU a la vez**.
-Cada experimento deberá tener su propia carpeta, configuración, semilla, métricas
-y checkpoints. Los checkpoints permiten retomar tras un reinicio solamente si
-ustedes implementan el guardado y la recuperación correspondientes.
+Cada experimento debe tener su propia carpeta, configuración, semilla, métricas
+y checkpoints (`output_dir` distinto por corrida).
 
 ### 4. Trabajar sin perder la sesión al cerrar SSH
 

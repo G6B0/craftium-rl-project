@@ -347,7 +347,8 @@ def train(config, n_envs=None, resume=False, reward_scale=None):
                 aux.add(buffer.obs, returns)
                 if aux.full:  # al reanudar, una fase a medias se pierde: el contador parte en 0
                     t_aux = time.time()
-                    aux_stats = auxiliary_phase(agent, optimizer, aux, config, rng)
+                    aux_stats = auxiliary_phase(agent, optimizer, aux, config, rng,
+                                                config.aux_rollouts_per_minibatch or None)
                     aux.reset()
                     _append_jsonl(metrics_path, {
                         "kind": "aux", "update": n_update, "step": step,

@@ -162,3 +162,16 @@ def test_train_ppg_en_cartpole_registra_fases_auxiliares(tmp_path):
     assert (out / "evaluation.json").exists() and (out / "checkpoint.pt").exists()
     state = torch.load(out / "checkpoint.pt", weights_only=True)
     assert state["algorithm"] == "ppg"
+    assert all(r["aux_minibatches"] == 2 for r in aux_rows)  # 0 → 2 rollouts (n_envs) por minibatch
+
+
+def test_train_usa_aux_rollouts_per_minibatch(tmp_path):
+    config = cfg(tmp_path, aux_rollouts_per_minibatch=1)  # 4 rollouts por fase → 4 minibatches
+    train(config, n_envs=2)
+    rows = [json.loads(l) for l in (tmp_path / "run" / "metrics.jsonl").read_text().splitlines()]
+    assert [r["aux_minibatches"] for r in rows if r["kind"] == "aux"] == [4, 4]
+
+
+def test_aux_rollouts_per_minibatch_negativo_falla():
+    with pytest.raises(ValueError, match="aux_rollouts_per_minibatch"):
+        cfg(aux_rollouts_per_minibatch=-1)
