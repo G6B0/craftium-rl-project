@@ -1,7 +1,7 @@
-"""Evaluación auxiliar bajo recompensa común; la carga de agentes sigue pendiente.
+"""Evaluación bajo recompensa común (``reward_base``), sin actualizar el agente.
 
-evaluate() admite agentes compatibles, incluido RandomAgent. La CLI depende de
-make_agent(), reservado para los estudiantes. No implementa actualizaciones RL.
+evaluate() admite agentes compatibles, incluido RandomAgent. La CLI
+(``rl-evaluate``) reconstruye el agente desde el checkpoint con make_agent().
 """
 import argparse
 from contextlib import contextmanager
@@ -101,10 +101,10 @@ def evaluate(agent, config, episodes=None, seed_start=None, video_path=None):
 
 
 def main():
-    """Leer checkpoint y evaluar cuando exista el agente escrito por el equipo.
+    """Leer un checkpoint y evaluar el agente guardado.
 
-    Requiere claves config, shape y n_actions y un método agent.load().
-    make_agent() actualmente lanza NotImplementedError. weights_only=True
+    Requiere claves config, shape y n_actions (las escribe agent.save()).
+    make_agent() elige PPO o PPG según config.algorithm. weights_only=True
     limita la deserialización; no convierte esta CLI en un entrenador.
     """
     parser = argparse.ArgumentParser()
