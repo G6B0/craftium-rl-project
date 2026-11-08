@@ -23,6 +23,9 @@ aux_kl_coef: 1.0           # beta_clone
 # Buffer auxiliar = 8 actualizaciones × 4096 obs × 12×64×64 bytes ≈ 1536 MiB con 8 entornos.
 # Con 1024 (valor por defecto) la corrida se detiene al arrancar.
 aux_memory_mib: 2048
+# 2 rollouts (1024 imágenes) por minibatch auxiliar: medido el 2026-11-08 con 8 entornos,
+# la fase auxiliar tardó 6 s en vez de 41–114 s con el valor por defecto (8 rollouts).
+aux_rollouts_per_minibatch: 2
 eval_interval: 100000
 eval_episodes: 10
 final_eval_episodes: 100

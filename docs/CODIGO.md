@@ -294,7 +294,8 @@ los siguientes valores de la dataclass, no un conjunto óptimo demostrado:
 | `max_grad_norm`, `target_kl` | 0.5, 0.03 | Límites futuros de actualización |
 | `hidden_size`, `stack_frames` | 64, 4 | Tamaño futuro de red e historial visual |
 | `aux_interval`, `aux_epochs` | 8, 6 | Frecuencia/épocas futuras de PPG |
-| `aux_kl_coef`, `aux_memory_mib` | 1.0, 1024 | Penalización y presupuesto auxiliar futuro |
+| `aux_kl_coef`, `aux_memory_mib` | 1.0, 1024 | Penalización KL y memoria máxima del buffer auxiliar de PPG |
+| `aux_rollouts_per_minibatch` | 0 (= n_envs) | Rollouts por minibatch de la fase auxiliar; 2 en SmallRoom |
 | `device`, `torch_threads` | auto, 4 | Dispositivo solicitado e hilos CPU |
 | `eval_interval`, `eval_episodes` | 25000, 10 | Frecuencia y episodios de validación futura |
 | `eval_seed`, `final_eval_seed` | 1000000, 2000000 | Inicio de rangos de evaluación |
