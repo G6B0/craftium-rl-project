@@ -26,6 +26,7 @@ Las rutas de esta tabla son relativas a la raíz `rl-navigation/`.
 | `src/rl_navigation/__init__.py` | Identificar el paquete Python | Sin lógica ejecutable |
 | `src/rl_navigation/config.py` | Configuración, semillas, YAML y JSON | Herramienta auxiliar |
 | `src/rl_navigation/environments.py` | Crear entorno, instrumentar meta, adaptar recompensas e imágenes | Funciona con la revisión fijada |
+| `src/rl_navigation/custom_envs.py`, `craftium-envs-custom/` | Entornos propios RoomObstaculos y RoomDistractor | Gabriel; probados con Craftium |
 | `src/rl_navigation/simulator_process.py` | Parche de reloj y render por GPU del proceso Luanti | Verificado en WSL2 |
 | `src/rl_navigation/manual.py` | Controles por terminal y vista local | Probado por Gabriel |
 | `src/rl_navigation/smoke.py` | Diagnóstico y prueba aleatoria breve | Probado |
@@ -48,6 +49,7 @@ Las rutas de esta tabla son relativas a la raíz `rl-navigation/`.
 | `scripts/check_simulator.py` | Comprobar reinicios, semillas y dos instancias | Prueba real del simulador |
 | `scripts/random_baseline.py` | Evaluar acciones aleatorias | Referencia sin aprendizaje |
 | `tests/test_environments.py` | Pruebas unitarias del código auxiliar | Siete casos, sin Craftium real |
+| `tests/test_custom_envs.py` | Registro, Config y Lua de los entornos propios | Rápidas; con `RL_NAV_SLOW=1`, también Craftium real |
 | `tests/test_simulator_process.py` | Pruebas del parche de reloj | Tres casos, sin Craftium real |
 | `configs/cartpole_*.yaml`, `configs/smallroom_*.yaml` | Corridas de PPO y PPG | Listas para usar (ver README, «Entrenar») |
 | `configs/navigation.yaml` | Base de la matriz de `experiments.py` | Borrador |
@@ -151,7 +153,9 @@ Solo manipula el proceso que corresponde a esa instancia.
 ### `NavigationReward`
 
 El potencial es `Phi(s) = -goal_distance / distance_scale`.
-La escala es fija: `hypot(10, 10)` para SmallRoom y `hypot(18, 24)` para Room.
+La escala es fija y sale de la tabla `DISTANCE_SCALE` de `environments.py`: `hypot(10, 10)`
+para SmallRoom y `hypot(18, 24)` para Room y los entornos propios. Esa tabla también define
+qué entornos de Craftium acepta `Config.validate`.
 Es una referencia geométrica, no una estimación por episodio ni necesariamente
 una cota superior de todas las distancias posibles.
 
@@ -189,6 +193,53 @@ Concatena canales y transpone HWC a CHW. Cuatro RGB de 64 × 64 producen
 `(12, 64, 64)` de tipo uint8, en rango 0–255 y del frame antiguo al nuevo.
 No normaliza imágenes ni aplica una CNN. Coordenadas, distancia y éxito quedan
 en `info` y no se concatenan a la observación.
+
+## Entornos propios: `custom_envs.py`
+
+Dos entornos derivados de Room para estudiar cuándo ayuda y cuándo engaña el shaping
+por distancia euclidiana. Tienen la misma cámara, acciones, tope de 1000 pasos, recompensas
+y escala de shaping que Room; solo cambia el mapa.
+
+| Id | Cambio respecto de Room | Qué pone a prueba |
+|---|---|---|
+| `Craftium/RoomObstaculos-v0` | Muro de obsidiana de 1 bloque de alto en z = −10 (x −11 a 2), con una abertura de 2 bloques en cada extremo. El agente aparece en z −15,2 a −11,5 y el objetivo en z −8,0 a −0,8 | El shaping empuja contra el muro cuando el objetivo está al otro lado: hay que alejarse para llegar |
+| `Craftium/RoomDistractor-v0` | Un bloque de lana azul en la zona del objetivo, a 3 m o más de él, que no da recompensa ni termina el episodio | Si el agente reconoce el objetivo por su color o va hacia cualquier bloque |
+
+El muro no se puede pasar: Craftium no tiene acción de salto y el jugador solo sube
+escalones de 0,6. El agente sí ve el objetivo por encima del muro.
+
+**Cómo se arman.** El repositorio guarda solo lo que cambia: `craftium-envs-custom/<entorno>/`
+replica la estructura de `craftium-envs/room` con su propio `mods/craftium_env/init.lua`.
+`register_custom_envs()` copia Room del paquete instalado, pone encima esa carpeta y deja el
+resultado en `~/.cache/rl-navigation/craftium-envs/<entorno>-<hash>` (o en `RL_NAV_ENVS_CACHE`).
+El hash depende del contenido: si se edita un `init.lua`, se arma una carpeta nueva y la
+anterior queda sin uso. Después registra cada id con el mismo `entry_point`, wrappers y kwargs
+que `Craftium/Room-v0`, salvo `env_dir`. `make_env` lo llama tras `import craftium`.
+
+Cada `init.lua` parte del de Room y conserva lo que `GoalInfo` y la recompensa necesitan:
+la carpeta `craftium_env`, `target_pos`, `reset_environment`, `set_reward(-1.0)` por paso,
+la terminación con distancia² < 5 y la semilla `fixed_map_seed`.
+
+Los ids usan el prefijo `Craftium/` a propósito: `training.py` y `evaluation.py` tratan como
+Craftium (entornos en paralelo, evaluación con recompensa sparse) a todo id que empiece así.
+
+Hay que correr con `PYTHONPATH=src` desde la raíz de este repositorio, para que se importe
+este `rl_navigation` y no otra copia. Si no, `register_custom_envs()` no encuentra
+`craftium-envs-custom/` y lo avisa.
+
+```bash
+RL_NAV_SLOW=1 PYTHONPATH=src python -m pytest tests/test_custom_envs.py -v   # ~20 s
+PYTHONPATH=src python scripts/random_baseline.py --env RoomObstaculos --episodes 100     --output results/final/custom/linea-base/random-RoomObstaculos.json
+```
+
+Las corridas usan la matriz de `experiments.py` con `--env RoomObstaculos` o
+`--env RoomDistractor` y las mismas configs de Room (`configs/room_<algoritmo>.yaml`), así
+que comparten hiperparámetros con Room. Son 2 entornos × 2 algoritmos × 2 recompensas
+(sparse, shaped) × 3 semillas = 24 corridas, en `results/final/custom/`:
+
+```bash
+PYTHONPATH=src python -m rl_navigation.experiments --algorithm ppo --env RoomObstaculos     --rewards sparse shaped --output results/final/custom --run --n-envs 8
+```
 
 ## Controles: `manual.py`
 

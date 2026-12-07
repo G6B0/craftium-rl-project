@@ -19,7 +19,7 @@ class RandomAgent:
 
     policy y critic son identidades para satisfacer el contrato de evaluate().
     No contienen redes entrenables; la cantidad de acciones es específica
-    de SmallRoom/Room y no se deduce automáticamente del action_space.
+    de las habitaciones (también las propias) y no se deduce automáticamente del action_space.
     """
 
     def __init__(self):
@@ -33,7 +33,8 @@ class RandomAgent:
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--env", choices=["SmallRoom", "Room"], default="SmallRoom")
+parser.add_argument("--env", choices=["SmallRoom", "Room", "RoomObstaculos", "RoomDistractor"],
+                    default="SmallRoom")  # los dos últimos: custom_envs.py
 parser.add_argument("--episodes", type=int, default=100)
 parser.add_argument("--horizon", type=int)
 parser.add_argument("--output", default="results/random-baseline.json")

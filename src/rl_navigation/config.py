@@ -12,6 +12,8 @@ import numpy as np
 import torch
 import yaml
 
+from .environments import DISTANCE_SCALE
+
 CRAFTIUM_REVISION = "8eb8707cb756df47e76131a0058ab724d2383c76"
 
 
@@ -72,7 +74,8 @@ class Config:
         """
         if self.algorithm not in {"ppo", "ppg"}:
             raise ValueError("algorithm debe ser ppo o ppg")
-        if self.env_id not in {"CartPole-v1", "Craftium/SmallRoom-v0", "Craftium/Room-v0"}:
+        # Craftium: los ids con escala de shaping en environments.DISTANCE_SCALE (incluye los propios).
+        if self.env_id != "CartPole-v1" and self.env_id not in DISTANCE_SCALE:
             raise ValueError("Entorno no soportado")
         if self.reward_mode not in {"native", "sparse", "shaped"}:
             raise ValueError("reward_mode debe ser native, sparse o shaped")
