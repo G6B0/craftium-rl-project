@@ -97,21 +97,31 @@ class CNNEncoder(nn.Module):
         return x
 
 
-def make_encoder(shape, hidden_size):
-    """Elegir MLPEncoder si shape tiene una dimensión y CNNEncoder si tiene tres."""
+def make_encoder(shape, hidden_size, encoder="nature"):
+    """Elegir MLPEncoder si shape tiene una dimensión; con tres, el encoder de imágenes pedido.
+
+    encoder: "nature" (CNNEncoder, salida hidden_size) o "impala" (ppg.ImpalaEncoder,
+    salida 256). PPO y PPG llaman a esta función para usar la misma red.
+    """
     if len(shape) == 1:
         return MLPEncoder(shape[0], hidden_size)
     if len(shape) == 3:
-        return CNNEncoder(shape, hidden_size)
+        if encoder == "nature":
+            return CNNEncoder(shape, hidden_size)
+        if encoder == "impala":
+            from .ppg import ImpalaEncoder  # import tardío: ppg.py importa este módulo
+
+            return ImpalaEncoder(shape)
+        raise ValueError(f"encoder desconocido: {encoder!r} (se espera 'nature' o 'impala')")
     raise ValueError(f"Forma de observación no soportada: {shape}")
 
 
 class Policy(nn.Module):
     """Actor: observación -> logits (B, n_actions) de una distribución categórica."""
 
-    def __init__(self, shape, n_actions, hidden_size):
+    def __init__(self, shape, n_actions, hidden_size, encoder="nature"):
         super().__init__()
-        self.encoder = make_encoder(shape, hidden_size)
+        self.encoder = make_encoder(shape, hidden_size, encoder)
         self.head = layer_init(nn.Linear(self.encoder.output_dim, n_actions), std=0.01)
 
     def forward(self, obs):
@@ -126,9 +136,9 @@ class Policy(nn.Module):
 class Critic(nn.Module):
     """Crítico: observación -> valor estimado V(s) con forma (B,)."""
 
-    def __init__(self, shape, hidden_size):
+    def __init__(self, shape, hidden_size, encoder="nature"):
         super().__init__()
-        self.encoder = make_encoder(shape, hidden_size)
+        self.encoder = make_encoder(shape, hidden_size, encoder)
         self.head = layer_init(nn.Linear(self.encoder.output_dim, 1), std=1.0)
         
 
@@ -150,8 +160,8 @@ class ActorCriticAgent:
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         else:
             self.device = torch.device(config.device)
-        self.policy = Policy(self.shape, self.n_actions, config.hidden_size).to(self.device)
-        self.critic = Critic(self.shape, config.hidden_size).to(self.device)
+        self.policy = Policy(self.shape, self.n_actions, config.hidden_size, config.encoder).to(self.device)
+        self.critic = Critic(self.shape, config.hidden_size, config.encoder).to(self.device)
 
     def parameters(self):
         """Devolver los parámetros de ambas redes, para un único optimizador."""

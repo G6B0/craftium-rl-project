@@ -39,6 +39,10 @@ class Config:
     max_grad_norm: float = 0.5
     target_kl: float = 0.03
     hidden_size: int = 64
+    # Encoder de imágenes, el mismo para PPO y PPG para que la comparación sea justa:
+    # "nature" (CNN de Nature DQN, actor_critic.CNNEncoder) o "impala" (ppg.ImpalaEncoder).
+    # Los checkpoints de PPG anteriores al 2026-12-07 usaban impala: cargarlos con encoder: impala.
+    encoder: str = "nature"
     stack_frames: int = 4
     aux_interval: int = 8
     aux_epochs: int = 6
@@ -72,6 +76,8 @@ class Config:
             raise ValueError("Entorno no soportado")
         if self.reward_mode not in {"native", "sparse", "shaped"}:
             raise ValueError("reward_mode debe ser native, sparse o shaped")
+        if self.encoder not in {"nature", "impala"}:
+            raise ValueError("encoder debe ser nature o impala")
         if self.env_id == "CartPole-v1" and self.reward_mode != "native":
             raise ValueError("CartPole se valida con su recompensa nativa")
         for name in ("total_steps", "rollout_steps", "batch_size", "epochs", "hidden_size",

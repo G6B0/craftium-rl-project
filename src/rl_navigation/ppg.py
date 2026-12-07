@@ -36,7 +36,9 @@ Cambios respecto al original:
   6. Se quitan ``NormalizeReward`` y el recorte de recompensa: PPO no los usa, y
      ambos algoritmos deben ver la misma recompensa.
   7. Se agrega ``VectorEncoder`` (MLP, escrito por el equipo) para poder probar
-     PPG en CartPole sin Craftium. Con observaciones de imagen se usa IMPALA.
+     PPG en CartPole sin Craftium. Con imágenes, el encoder sale de
+     ``actor_critic.make_encoder`` según ``config.encoder`` (``nature`` por
+     defecto, como PPO; ``impala`` usa la CNN de CleanRL de abajo).
   8. El buffer auxiliar guarda las observaciones en su dtype original (``uint8``
      en Craftium) y se valida contra ``config.aux_memory_mib``.
   9. Sin TensorBoard/tyro/wandb; las métricas van a ``metrics.jsonl``.
@@ -52,6 +54,8 @@ import torch
 import torch.nn as nn
 from torch import distributions as td
 from torch.distributions.categorical import Categorical
+
+from .actor_critic import make_encoder
 
 
 # --------------------------------------------------------------------------- #
@@ -138,7 +142,7 @@ class ImpalaEncoder(nn.Module):
         encodertop = layer_init_normed(encodertop, norm_dim=1, scale=1.4)
         conv_seqs += [nn.Flatten(), nn.ReLU(), encodertop, nn.ReLU()]
         self.network = nn.Sequential(*conv_seqs)
-        self.out_features = 256
+        self.output_dim = 256  # CAMBIO: mismo nombre que los encoders de actor_critic.py
 
     def forward(self, x):
         # CAMBIO: sin permute (ya viene como "bchw"); uint8 → float en [0, 1].
@@ -151,7 +155,7 @@ class VectorEncoder(nn.Module):
     def __init__(self, n_in, hidden):
         super().__init__()
         self.network = nn.Sequential(nn.Linear(n_in, hidden), nn.Tanh(), nn.Linear(hidden, hidden), nn.Tanh())
-        self.out_features = hidden
+        self.output_dim = hidden
 
     def forward(self, x):
         return self.network(x.float())
@@ -160,16 +164,17 @@ class VectorEncoder(nn.Module):
 class PPGNet(nn.Module):
     """Encoder compartido + actor + crítico (sobre ``hidden.detach()``) + crítico auxiliar."""
 
-    def __init__(self, shape, n_actions, hidden_size):
+    def __init__(self, shape, n_actions, hidden_size, encoder="nature"):
         super().__init__()
         shape = tuple(shape)
         if len(shape) == 3:
-            self.encoder = ImpalaEncoder(shape)
+            # Misma fábrica que PPO: la red de imágenes es igual en ambos algoritmos.
+            self.encoder = make_encoder(shape, hidden_size, encoder)
         elif len(shape) == 1:
             self.encoder = VectorEncoder(shape[0], hidden_size)
         else:
             raise ValueError(f"forma de observación no soportada: {shape}")
-        features = self.encoder.out_features
+        features = self.encoder.output_dim
         self.actor = layer_init_normed(nn.Linear(features, n_actions), norm_dim=1, scale=0.1)
         self.critic = layer_init_normed(nn.Linear(features, 1), norm_dim=1, scale=0.1)
         self.aux_critic = layer_init_normed(nn.Linear(features, 1), norm_dim=1, scale=0.1)
@@ -206,7 +211,7 @@ class PPGAgent:
             device = "cuda" if torch.cuda.is_available() else "cpu"
         self.device = torch.device(device)
         self.shape, self.n_actions, self.config = tuple(shape), int(n_actions), config
-        self.net = PPGNet(self.shape, self.n_actions, config.hidden_size).to(self.device)
+        self.net = PPGNet(self.shape, self.n_actions, config.hidden_size, config.encoder).to(self.device)
         self.policy = self.critic = self.net
 
     def parameters(self):
