@@ -1,0 +1,31 @@
+# PPG adaptado (CleanRL) en Craftium Room. Mismos hiperparámetros de la fase de política
+# que room_ppo.yaml; solo cambian algorithm, aux_* y output_dir.
+#   python -m rl_navigation.training --config configs/room_ppg.yaml --n-envs 8
+# Con 1000 pasos por episodio y 8 entornos revisar la VRAM de la fase auxiliar en el piloto
+# (si falta memoria, bajar aux_rollouts_per_minibatch).
+algorithm: ppg
+env_id: Craftium/Room-v0
+reward_mode: sparse        # la matriz de experiments.py reemplaza reward_mode, seed y output_dir
+seed: 100
+total_steps: 1000000      # provisorio: se fija con el piloto de Room (1M o 2M)
+rollout_steps: 512         # por entorno: 512 × 8 entornos = 4096 pasos por actualización
+batch_size: 64
+epochs: 3
+hidden_size: 256
+stack_frames: 4
+max_episode_steps: 1000
+gamma: 0.99
+gae_lambda: 0.95
+aux_interval: 8            # N_pi: una fase auxiliar cada 8 actualizaciones
+aux_epochs: 6              # E_aux
+aux_kl_coef: 1.0           # beta_clone
+# Buffer auxiliar = 8 actualizaciones × 4096 obs × 12×64×64 bytes ≈ 1536 MiB con 8 entornos.
+# Con 1024 (valor por defecto) la corrida se detiene al arrancar.
+aux_memory_mib: 2048
+# 2 rollouts (1024 imágenes) por minibatch auxiliar: medido el 2026-11-08 con 8 entornos,
+# la fase auxiliar tardó 6 s en vez de 41–114 s con el valor por defecto (8 rollouts).
+aux_rollouts_per_minibatch: 2
+eval_interval: 100000
+eval_episodes: 10
+final_eval_episodes: 100
+output_dir: results/final/room/room-ppg-sparse-seed100

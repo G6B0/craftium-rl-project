@@ -1,0 +1,22 @@
+# PPO propio en Craftium Room (sala grande, objetivo final del proyecto).
+# Mismos hiperparámetros que smallroom_ppo.yaml; cambian env_id, el tope de episodio (1000)
+# y las rutas de salida. Matriz completa: python -m rl_navigation.experiments --help
+#   python -m rl_navigation.training --config configs/room_ppo.yaml --n-envs 8
+# Mantener los mismos hiperparámetros que room_ppg.yaml para comparar.
+algorithm: ppo
+env_id: Craftium/Room-v0
+reward_mode: sparse        # la matriz de experiments.py reemplaza reward_mode, seed y output_dir
+seed: 100
+total_steps: 1000000      # provisorio: se fija con el piloto de Room (1M o 2M)
+rollout_steps: 512         # por entorno: 512 × 8 entornos = 4096 pasos por actualización
+batch_size: 64
+epochs: 3
+hidden_size: 256
+stack_frames: 4
+max_episode_steps: 1000
+gamma: 0.99
+gae_lambda: 0.95
+eval_interval: 100000
+eval_episodes: 10
+final_eval_episodes: 100
+output_dir: results/final/room/room-ppo-sparse-seed100
