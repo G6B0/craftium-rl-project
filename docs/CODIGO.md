@@ -30,7 +30,7 @@ Las rutas de esta tabla son relativas a la raíz `rl-navigation/`.
 | `src/rl_navigation/manual.py` | Controles por terminal y vista local | Probado por Gabriel |
 | `src/rl_navigation/smoke.py` | Diagnóstico y prueba aleatoria breve | Probado |
 | `src/rl_navigation/evaluation.py` | Evaluación común y video opcional | Función y CLI funcionan con PPO y PPG |
-| `src/rl_navigation/experiments.py` | Generar matriz de configuraciones | Borrador; `--run` entrena con un solo entorno |
+| `src/rl_navigation/experiments.py` | Generar matriz de configuraciones | Matriz de Room (9 corridas por algoritmo); `--run` entrena con varios entornos |
 | `src/rl_navigation/analysis.py` | Leer métricas y producir tablas/gráficos | Depende del formato de resultados |
 | `src/rl_navigation/actor_critic.py` | Redes (MLP/CNN) y agente PPO | Equipo (Gabriel); con pruebas |
 | `src/rl_navigation/losses.py` | Pérdidas de PPO | Equipo (Gabriel); con pruebas |
@@ -346,11 +346,16 @@ que debe lanzarse como programa, no importarse como biblioteca.
 
 ## Experimentos y análisis
 
-`experiments.matrix` conserva un borrador de 40 condiciones: PPO/PPG ×
-SmallRoom/Room × sparse/shaped × seeds 0–4. Sobrescribe campos de una copia de
-Config y genera nombres de carpetas. No incluye native y no refleja necesariamente
-el alcance definitivo sugerido por el ayudante. Listar no crea archivos ni entrena.
-`--run` llama al train vacío y falla explícitamente.
+`experiments.matrix` genera las corridas de Room de un algoritmo: 3 recompensas
+(native, sparse, shaped) × 3 semillas (100, 200, 300) = 9, en orden de prioridad
+(semilla 100 primero; luego 200 y 300 de shaped y sparse; al final native). PPO y PPG
+se lanzan por separado con `--algorithm`. Sin `--run` solo lista; con `--run` entrena
+con `--n-envs` entornos (8 por defecto), salta las corridas con `evaluation.json` y
+retoma las interrumpidas. Carpetas: `<entorno>-<algoritmo>-<recompensa>-seed<N>`.
+
+`scripts/grafico_resultados.py` recibe cualquier lista de carpetas de corrida, agrupa
+por entorno y recompensa, promedia por semilla (media ± desviación) y dibuja PPO y PPG
+en el mismo panel; con `--tabla` guarda la evaluación final en Markdown.
 
 `analysis.main` busca `evaluation.json` y espera, en la misma carpeta,
 `config.yaml` y `metrics.jsonl`. El YAML identifica algoritmo, entorno, recompensa

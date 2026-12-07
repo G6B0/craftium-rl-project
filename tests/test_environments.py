@@ -62,10 +62,16 @@ def test_stack_resets_history_and_coordinates_never_enter_observation():
 
 
 def test_factorial_matrix_and_seed_separation():
-    """Verificar tamaño/rutas únicas del borrador y separación de seeds iniciales."""
-    configs = list(matrix(Config(env_id="Craftium/SmallRoom-v0", reward_mode="sparse"), "results/test"))
-    assert len(configs) == 40
-    assert len({c.output_dir for c in configs}) == 40
+    """Verificar las 9 corridas de Room por algoritmo, su orden y rutas únicas."""
+    base = Config(algorithm="ppg", env_id="Craftium/Room-v0", reward_mode="sparse")
+    configs = list(matrix(base, "results/test"))
+    assert len(configs) == 9
+    assert len({c.output_dir for c in configs}) == 9
+    assert all(c.algorithm == "ppg" and c.max_episode_steps == 1000 for c in configs)
+    assert [c.seed for c in configs[:3]] == [100, 100, 100]
+    assert {c.reward_mode for c in configs[:3]} == {"native", "sparse", "shaped"}
+    assert all(c.reward_mode != "native" for c in configs[3:7])
+    assert all(c.reward_mode == "native" for c in configs[7:])
     for config in configs:
         config.validate()
         assert config.seed < config.eval_seed < config.final_eval_seed
