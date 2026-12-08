@@ -13,6 +13,8 @@ Ejemplos:
   python -m rl_navigation.experiments --algorithm ppo --run --n-envs 8
   python -m rl_navigation.experiments --algorithm ppo --seeds 100 --rewards sparse \\
       --total-steps 300000 --output results/pilot --run --n-envs 8     # piloto
+  python -m rl_navigation.experiments --algorithm ppo --env RoomObstaculos \\
+      --rewards sparse shaped --output results/final/custom --run      # entornos propios
 
 Una corrida terminada (con evaluation.json) se salta; una interrumpida se retoma desde
 su último checkpoint. Cada carpeta se llama <entorno>-<algoritmo>-<recompensa>-seed<N>.
@@ -26,7 +28,8 @@ from .training import train
 
 SEEDS = (100, 200, 300)
 REWARDS = ("native", "sparse", "shaped")
-MAX_STEPS = {"SmallRoom": 500, "Room": 1000}
+# RoomObstaculos y RoomDistractor: entornos propios derivados de Room (custom_envs.py).
+MAX_STEPS = {"SmallRoom": 500, "Room": 1000, "RoomObstaculos": 1000, "RoomDistractor": 1000}
 
 
 def _priority(reward, seed):

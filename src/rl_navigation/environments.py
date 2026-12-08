@@ -17,7 +17,19 @@ import warnings
 import gymnasium as gym
 import numpy as np
 
+from .custom_envs import CUSTOM_ENVS, register_custom_envs
 from .simulator_process import prepare_simulator_process
+
+
+# Escala del potencial de shaping por entorno: diagonal horizontal de referencia, fija
+# (no se estima por episodio). Sus claves son los entornos de Craftium que acepta Config.
+# Los entornos propios (custom_envs.py) son Room modificado y usan la escala de Room.
+ROOM_SCALE = float(np.hypot(18, 24))
+DISTANCE_SCALE = {
+    "Craftium/SmallRoom-v0": float(np.hypot(10, 10)),
+    "Craftium/Room-v0": ROOM_SCALE,
+    **{env_id: ROOM_SCALE for env_id in CUSTOM_ENVS},
+}
 
 
 # Se agrega SOLO a la copia privada que Craftium crea para una ejecución.
@@ -273,6 +285,7 @@ def make_env(config, render_mode=None):
     if config.env_id == "CartPole-v1":
         return gym.make(config.env_id, render_mode=render_mode, max_episode_steps=config.max_episode_steps)
     import craftium  # noqa: F401; registra los entornos únicamente cuando se necesitan.
+    register_custom_envs()  # RoomObstaculos y RoomDistractor, copiando el registro de Room
     # El puerto no debe depender de la semilla experimental: dos ejecuciones
     # con el mismo seed no pueden compartir el puerto UDP de Luanti.
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as reservation:
@@ -285,9 +298,7 @@ def make_env(config, render_mode=None):
         # Antes del primer reset: el proceso Luanti se lanza al reiniciar.
         prepare_simulator_process(env)
         env = GoalInfo(env)
-        # Diagonales horizontales de referencia fijas (no se estiman por episodio).
-        scale = float(np.hypot(10, 10) if "SmallRoom" in config.env_id else np.hypot(18, 24))
-        env = NavigationReward(env, config.reward_mode, config.gamma, scale)
+        env = NavigationReward(env, config.reward_mode, config.gamma, DISTANCE_SCALE[config.env_id])
         return RGBStack(env, config.stack_frames)
     except Exception:
         env.close()
