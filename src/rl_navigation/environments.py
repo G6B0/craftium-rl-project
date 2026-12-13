@@ -266,12 +266,49 @@ class RGBStack(gym.Wrapper):
         return self.observation(), reward, terminated, truncated, info
 
 
-def make_env(config, render_mode=None):
+class HighResRender(gym.ObservationWrapper):
+    """Renderizar en alta resolución para videos sin cambiar lo que ve el agente.
+
+    Luanti dibuja a render_size x render_size; la observación se reduce a
+    obs_size x obs_size tomando un píxel de cada bloque (muestreo puntual, como
+    al dibujar a obs_size). El desplazamiento factor // 2 - 1 (3 en bloques de
+    8) fue el más parecido al render nativo de 64x64 en suelo y muro (error
+    medio 2.6/255 en el primer cuadro, frente a 3.6 con el centro y >6 con
+    promedios). render() devuelve el cuadro completo. Solo para visualización:
+    el entrenamiento usa el tamaño nativo, y el agente no ve exactamente lo
+    mismo ni avanza exactamente igual (dtime de Luanti) que a 64x64.
+    """
+
+    def __init__(self, env, obs_size):
+        """Guardar el factor de reducción; render_size debe ser múltiplo de obs_size."""
+        super().__init__(env)
+        h, w, channels = env.observation_space.shape
+        if h != w or h % obs_size:
+            raise ValueError(f"Render {w}x{h} no es múltiplo de {obs_size}")
+        self.factor = h // obs_size
+        self.observation_space = gym.spaces.Box(0, 255, (obs_size, obs_size, channels), np.uint8)
+        self.full_frame = None
+
+    def observation(self, obs):
+        """Guardar el cuadro completo y devolver la versión reducida."""
+        self.full_frame = obs
+        offset = max(self.factor // 2 - 1, 0)
+        return np.ascontiguousarray(obs[offset::self.factor, offset::self.factor])
+
+    def render(self):
+        """Cuadro completo del último paso (render_mode='rgb_array')."""
+        return self.full_frame
+
+
+def make_env(config, render_mode=None, render_size=None):
     """Construir CartPole o una habitación instrumentada de Craftium.
 
     Args:
         config: Config con entorno, recompensa, horizonte, descuento y frames.
         render_mode: None, 'human' o 'rgb_array', según soporte del entorno.
+        render_size: solo para videos. Si se da (p. ej. 512), Luanti dibuja a
+            ese tamaño y el agente sigue recibiendo la imagen del tamaño nativo
+            (64x64); el giro por acción se compensa para que sea el mismo ángulo.
     Returns:
         Entorno Gymnasium. Quien lo crea debe llamar close() en un finally.
     Notes:
@@ -291,12 +328,22 @@ def make_env(config, render_mode=None):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as reservation:
         reservation.bind(("127.0.0.1", 0))
         mt_port = reservation.getsockname()[1]
+    native = gym.spec(config.env_id).kwargs["obs_width"]
+    size = dict(obs_width=render_size, obs_height=render_size) if render_size else {}
     env = gym.make(config.env_id, render_mode=render_mode, frameskip=1,
                    max_timesteps=config.max_episode_steps, sync_mode=True,
-                   offscreen_sdl=config.offscreen, minetest_conf={}, mt_port=mt_port)
+                   offscreen_sdl=config.offscreen, minetest_conf={}, mt_port=mt_port, **size)
     try:
         # Antes del primer reset: el proceso Luanti se lanza al reiniciar.
         prepare_simulator_process(env)
+        if render_size:
+            # Craftium pasa el giro a píxeles con el ancho de la imagen (int(mouse * ancho // 2))
+            # y Luanti gira un ángulo fijo por píxel: se reduce mouse_mov en la misma proporción.
+            actions = env
+            while not hasattr(actions, "mouse_mov"):
+                actions = actions.env
+            actions.mouse_mov *= native / render_size
+            env = HighResRender(env, native)
         env = GoalInfo(env)
         env = NavigationReward(env, config.reward_mode, config.gamma, DISTANCE_SCALE[config.env_id])
         return RGBStack(env, config.stack_frames)

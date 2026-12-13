@@ -16,6 +16,8 @@ RUN_DIR es el output_dir de una corrida de rl_navigation.training. En --pasos:
 Esos filtros eligen el episodio a mostrar: decirlo en la presentación (no es el promedio).
 
 Los primeros 20 pasos van en cámara lenta ×3. También guarda SALIDA.png con el último cuadro.
+--render 512 (por defecto) dibuja Craftium a 512x512 para el video; el agente sigue viendo
+64x64 y gira el mismo ángulo por acción. --render 0 usa la imagen de 64x64 ampliada.
 Craftium no repite exactamente el mismo episodio con la misma semilla.
 """
 import argparse
@@ -69,9 +71,14 @@ def fmt_steps(n):
     return "0 pasos (pesos al azar)" if n == 0 else (f"{n/1e6:.1f}M pasos" if n >= 1e6 else f"{n // 1000}k pasos")
 
 
-def run_episode(cfg, agents, seed):
-    """Corre todos los agentes en paralelo (un entorno cada uno). Devuelve frames y estados por paso."""
-    envs = [make_env(cfg, render_mode="rgb_array") for _ in agents]
+def run_episode(cfg, agents, seed, render_size=None):
+    """Corre todos los agentes en paralelo (un entorno cada uno). Devuelve frames y estados por paso.
+
+    render_size (p. ej. 512) dibuja los cuadros del video en alta resolución; el agente
+    sigue viendo 64x64 (ver environments.HighResRender). No aplica a CartPole.
+    """
+    size = None if cfg.env_id == "CartPole-v1" else render_size
+    envs = [make_env(cfg, render_mode="rgb_array", render_size=size) for _ in agents]
     try:
         obs = [e.reset(seed=seed)[0] for e in envs]
         done = [False] * len(agents)
@@ -107,8 +114,9 @@ def panel(frame, label, sub, st, is_cartpole, max_steps, w, h):
     fh = h - 64 - 56
     fr = Image.fromarray(frame)
     scale = min(w / fr.width, fh / fr.height)
-    fr = fr.resize((int(fr.width * scale), int(fr.height * scale)),
-                   Image.NEAREST if fr.width <= 128 else Image.BILINEAR)
+    size = (int(fr.width * scale), int(fr.height * scale))
+    if size != fr.size:
+        fr = fr.resize(size, Image.NEAREST if fr.width <= 128 else Image.LANCZOS)
     img.paste(fr, ((w - fr.width) // 2, 64 + (fh - fr.height) // 2))
     y = h - 52
     if is_cartpole:
@@ -133,7 +141,8 @@ def panel(frame, label, sub, st, is_cartpole, max_steps, w, h):
 def compose(history, agents, cfg, title, cols):
     is_cp = cfg.env_id == "CartPole-v1"
     n = len(agents); rows = math.ceil(n / cols)
-    pw, ph = (560, 480) if is_cp else (480, 600)
+    side = max(480, history[0][0][0].shape[1])  # paneles de 512 px si el render es de 512
+    pw, ph = (560, 480) if is_cp else (side, side + 120)
     W = pw * cols + 16 * (cols + 1); H = 80 + rows * ph + 16 * rows
     W += (-W) % 16; H += (-H) % 16
     alg = cfg.algorithm.upper()
@@ -165,6 +174,7 @@ def main():
     p.add_argument("--titulo", default=None)
     p.add_argument("--cols", type=int, default=None)
     p.add_argument("--fps", type=int, default=None)
+    p.add_argument("--render", type=int, default=512, help="lado del render de Craftium (0 = 64 ampliado)")
     p.add_argument("--progresion", action="store_true",
                    help="exigir además que cada panel dure más que el anterior")
     p.add_argument("--antes-falla", action="store_true",
@@ -174,7 +184,7 @@ def main():
     cfg, agents = load_agents(run, a.pasos)
     is_cp = cfg.env_id == "CartPole-v1"
     for seed in a.semillas:
-        history = run_episode(cfg, agents, 3_000_000 + seed)
+        history = run_episode(cfg, agents, 3_000_000 + seed, a.render or None)
         last = history[-1][1]
         print(f"semilla {seed}: " + " | ".join(f"{s['step']} pasos, éxito={s['success']}" for s in last))
         steps = [s["step"] for s in last]
