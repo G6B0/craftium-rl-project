@@ -3,7 +3,7 @@ import gymnasium as gym
 import numpy as np
 import pytest
 
-from rl_navigation.environments import NavigationReward, RGBStack
+from rl_navigation.environments import HighResRender, NavigationReward, RGBStack
 from rl_navigation.config import Config
 from rl_navigation.experiments import matrix
 
@@ -83,3 +83,38 @@ def test_bad_config_rejected():
         Config(gamma=1.1).validate()
     with pytest.raises(ValueError):
         Config(seed=1_000_000).validate()
+
+
+class BigFrameFixture(gym.Env):
+    """Imagen de 512x512 donde cada píxel guarda su fila y columna (módulo 256)."""
+    observation_space = gym.spaces.Box(0, 255, (512, 512, 3), np.uint8)
+    action_space = gym.spaces.Discrete(2)
+
+    def frame(self):
+        """Canal 0 = fila, canal 1 = columna."""
+        rows, cols = np.indices(self.observation_space.shape[:2])
+        return np.stack([rows % 256, cols % 256, np.zeros_like(rows)], axis=2).astype(np.uint8)
+
+    def reset(self, *, seed=None, options=None):
+        """Devolver la imagen de coordenadas."""
+        super().reset(seed=seed)
+        return self.frame(), {}
+
+    def step(self, action):
+        """Repetir la imagen de coordenadas."""
+        return self.frame(), 0., False, False, {}
+
+
+def test_high_res_render_keeps_agent_view_and_returns_full_frame():
+    env = RGBStack(HighResRender(BigFrameFixture(), 64), 4)
+    obs, _ = env.reset()
+    assert obs.shape == (12, 64, 64)
+    assert obs[0, 1, 0] == 11 and obs[1, 0, 1] == 11  # bloque 8x8, desplazamiento 3: fila/columna 8 + 3
+    assert env.render().shape == (512, 512, 3)
+
+
+def test_high_res_render_rejects_non_multiple_size():
+    class Odd(BigFrameFixture):
+        observation_space = gym.spaces.Box(0, 255, (500, 500, 3), np.uint8)
+    with pytest.raises(ValueError, match="múltiplo"):
+        HighResRender(Odd(), 64)
