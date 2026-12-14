@@ -1,7 +1,6 @@
 """Actor-crítico de PPO: redes de política y de valor, y el agente que las usa.
 
-Esqueleto con firmas y formas de tensores; los cuerpos marcados con TODO los
-escribe el equipo. tests/test_actor_critic.py falla hasta completarlos.
+Escrito por el equipo; tests/test_actor_critic.py comprueba formas y comportamiento.
 
 Contrato con el resto del código (ver docs/ACTOR_CRITICO.md):
 - evaluation.evaluate() usa agent.policy, agent.critic y

@@ -9,9 +9,10 @@ Con ``algorithm: ppg`` el mismo bucle agrega la fase auxiliar de PPG (``ppg.py``
 adaptado de CleanRL): cada ``aux_interval`` actualizaciones se destila el valor
 en el encoder. La fase de política es idéntica a la de PPO.
 
-``RolloutBuffer`` de este archivo es PROVISORIO, hasta que Kaori entregue el suyo.
-Para cambiarlo basta con que el nuevo buffer ofrezca lo mismo que se usa en
-``collect_rollout`` y ``update`` (ver los comentarios ``# CONTRATO BUFFER``).
+``RolloutBuffer`` y ``collect_rollout`` de este archivo son los que usa el
+entrenamiento; con ellos se hicieron las 36 corridas finales. ``rollout.py`` tiene
+un buffer equivalente con el mismo contrato (ver los comentarios ``# CONTRATO BUFFER``).
+El de aquí además registra si cada episodio llegó a la meta, dato de las curvas de éxito.
 
 Convención: ``rollout_steps`` son pasos POR ENTORNO. Cada actualización consume
 ``rollout_steps * n_envs`` pasos y ``total_steps`` cuenta pasos de todos los entornos.
@@ -48,7 +49,7 @@ SAVE_EVERY_SECONDS = 60.0
 
 
 # --------------------------------------------------------------------------- #
-# Buffer provisorio (a reemplazar por el de Kaori si cumple el mismo contrato)
+# Buffer del entrenamiento (mismo contrato que rollout.RolloutBuffer)
 # --------------------------------------------------------------------------- #
 class RolloutBuffer:
     """Guarda un rollout de ``n_steps`` pasos × ``n_envs`` entornos."""
@@ -151,7 +152,7 @@ def make_vector_env(config, n_envs, reward_scale=1.0):
 
 
 def build_agent(config, obs_shape, n_actions):
-    """Agente según ``config.algorithm``. (``make_agent`` de Gabriel debería hacer lo mismo.)"""
+    """Agente según ``config.algorithm`` (``agents.make_agent`` hace lo mismo al evaluar)."""
     if config.algorithm == "ppg":
         return PPGAgent(obs_shape, n_actions, config)
     return ActorCriticAgent(obs_shape, n_actions, config)

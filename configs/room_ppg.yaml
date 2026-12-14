@@ -7,7 +7,7 @@ algorithm: ppg
 env_id: Craftium/Room-v0
 reward_mode: sparse        # la matriz de experiments.py reemplaza reward_mode, seed y output_dir
 seed: 100
-total_steps: 1000000      # provisorio: se fija con el piloto de Room (1M o 2M)
+total_steps: 1000000      # 1M: en el piloto, PPG ya llegaba al 78 % de éxito a los 100k pasos
 rollout_steps: 512         # por entorno: 512 × 8 entornos = 4096 pasos por actualización
 batch_size: 64
 epochs: 3
