@@ -1,21 +1,16 @@
-# Guía del código suministrado al equipo
+# Guía del código
 
 ## Autoría, alcance y estado
 
-El código auxiliar de esta carpeta fue generado por Codex con instrucciones de
-Gabriel. Debe ser leído y revisado por los estudiantes antes de usarlo en el informe.
-Craftium, Gymnasium, PyTorch, Luanti y las demás dependencias son proyectos de
-terceros: no fueron implementados por Codex ni por este equipo.
+PPO (redes, buffer, GAE, pérdidas y bucle de entrenamiento), las salas propias y la
+matriz de corridas los escribió el equipo; la tabla de abajo indica quién. `ppg.py`
+está adaptado de CleanRL (licencia MIT). La instrumentación de Craftium, los wrappers
+de entorno, los scripts de instalación, video y gráficos y esta guía se desarrollaron
+con ayuda de asistentes de IA, por indicación del equipo. Craftium, Gymnasium,
+PyTorch, Luanti y las demás dependencias son proyectos de terceros.
 
-Las implementaciones generadas de PPO, PPG, redes, buffers, GAE y entrenamiento
-fueron retiradas por solicitud del equipo. Los estudiantes deben construirlas.
-Los archivos `agents.py` y `training.py` son puntos de integración que fallan
-explícitamente, no implementaciones parciales de los algoritmos.
-
-Esta guía documenta todo el código propio que permanece en `src/`, `scripts/`,
-`tests/`, los archivos de configuración y empaquetado, y los ejemplos del README.
-Las herramientas externas de `vendor/` no se consideran código propio.
-`sources/` del proyecto ChatGPT es de solo lectura.
+Con este código se hicieron las 36 corridas finales (ver el README). Las herramientas
+externas de `vendor/` no se consideran código propio.
 
 ## Mapa de archivos
 
@@ -31,14 +26,14 @@ Las rutas de esta tabla son relativas a la raíz `rl-navigation/`.
 | `src/rl_navigation/manual.py` | Controles por terminal y vista local | Probado por Gabriel |
 | `src/rl_navigation/smoke.py` | Diagnóstico y prueba aleatoria breve | Probado |
 | `src/rl_navigation/evaluation.py` | Evaluación común y video opcional | Función y CLI funcionan con PPO y PPG |
-| `src/rl_navigation/experiments.py` | Generar matriz de configuraciones | Matriz de Room (9 corridas por algoritmo); `--run` entrena con varios entornos |
+| `src/rl_navigation/experiments.py` | Generar matriz de configuraciones | Matriz por sala (Room y salas propias); `--run` entrena y retoma corridas |
 | `src/rl_navigation/analysis.py` | Leer métricas y producir tablas/gráficos | Depende del formato de resultados |
 | `src/rl_navigation/actor_critic.py` | Redes (MLP/CNN) y agente PPO | Equipo (Gabriel); con pruebas |
 | `src/rl_navigation/losses.py` | Pérdidas de PPO | Equipo (Gabriel); con pruebas |
 | `src/rl_navigation/agents.py` | Fábrica de agentes según `algorithm` | Funciona (PPO y PPG) |
-| `src/rl_navigation/rollout.py` | Buffer y recolección de rollouts | Equipo (Kaori); con pruebas, aún no lo usa `training.py` |
+| `src/rl_navigation/rollout.py` | Buffer y recolección de rollouts | Equipo (Kaori); con pruebas. `training.py` usa un buffer equivalente propio |
 | `src/rl_navigation/gae.py` | GAE y retornos | Equipo (Joaquín); con pruebas |
-| `src/rl_navigation/training.py` | Bucle de entrenamiento PPO/PPG | Equipo (Joaquín); aprende CartPole |
+| `src/rl_navigation/training.py` | Bucle de entrenamiento PPO/PPG | Equipo (Joaquín); usado en las 36 corridas finales |
 | `src/rl_navigation/ppg.py` | PPG adaptado de CleanRL | Código externo adaptado (licencia MIT) |
 | `scripts/pilot_rollout.py` | Piloto de velocidad y memoria | Equipo (Kaori) |
 | `scripts/setup_ubuntu.sh` | Instalar dependencias en Ubuntu | Preparación inicial |
@@ -51,15 +46,14 @@ Las rutas de esta tabla son relativas a la raíz `rl-navigation/`.
 | `tests/test_environments.py` | Pruebas unitarias del código auxiliar | Siete casos, sin Craftium real |
 | `tests/test_custom_envs.py` | Registro, Config y Lua de los entornos propios | Rápidas; con `RL_NAV_SLOW=1`, también Craftium real |
 | `tests/test_simulator_process.py` | Pruebas del parche de reloj | Tres casos, sin Craftium real |
-| `configs/cartpole_*.yaml`, `configs/smallroom_*.yaml` | Corridas de PPO y PPG | Listas para usar (ver README, «Entrenar») |
-| `configs/navigation.yaml` | Base de la matriz de `experiments.py` | Borrador |
+| `configs/cartpole_*.yaml`, `configs/smallroom_*.yaml` | Corridas de PPO y PPG | Validación previa a Room |
+| `configs/navigation.yaml` | Base antigua de la matriz | Sin uso: la matriz final parte de `room_ppo.yaml` y `room_ppg.yaml` |
 | `pyproject.toml` | Paquete, dependencias y comandos CLI | Instalación editable |
 | `.gitignore` / `.gitattributes` | Exclusiones Git y finales de línea | Reglas de repositorio |
 | `README.md` / `docs/SERVIDOR.md` | Operación local y remota | Guías de uso |
 
 Los PNG `smoke.png` y `smoke-room.png` son capturas de pruebas, no código ni
-evidencia de aprendizaje. Los resultados históricos de la solución retirada
-no representan trabajo de implementación de los estudiantes.
+evidencia de aprendizaje.
 
 ## Recorrido de una acción
 
@@ -78,7 +72,7 @@ manual.py muestra información y llama env.render()
 
 Gymnasium devuelve cinco valores en `step`: observación, recompensa, término
 real, corte externo e información auxiliar. `reset` devuelve observación e info.
-La ventana de renderizado muestra un frame RGB; la observación del futuro agente
+La ventana de renderizado muestra un frame RGB; la observación del agente
 contiene varios frames apilados. Son datos relacionados con formas diferentes.
 
 ## Entorno: `environments.py`
@@ -167,9 +161,9 @@ una cota superior de todas las distancias posibles.
 
 Al terminar realmente, el potencial siguiente se fija en cero. En un truncamiento
 se conserva el potencial del estado alcanzado. `reset` inicializa el potencial y
-`step` falla si se invoca antes del primer reinicio. En un futuro entrenador,
-el descuento debe coincidir con el usado para shaping; el tratamiento correcto
-de bootstrap y las ventajas sigue siendo responsabilidad de los estudiantes.
+`step` falla si se invoca antes del primer reinicio. El descuento del
+shaping coincide con el de GAE porque ambos leen `config.gamma`; el bootstrap en
+los truncamientos lo resuelve `gae.py`.
 
 Campos añadidos a `info`:
 
@@ -333,33 +327,33 @@ los siguientes valores de la dataclass, no un conjunto óptimo demostrado:
 
 | Campo(s) | Valor(es) por defecto | Significado |
 |---|---|---|
-| `algorithm` | ppo | Selección futura; no instancia un algoritmo por sí sola |
+| `algorithm` | ppo | `ppo` o `ppg` |
 | `env_id`, `reward_mode` | CartPole-v1, native | Tarea y función de recompensa |
 | `seed` | 100 | Semilla inicial de entrenamiento |
-| `total_steps`, `rollout_steps` | 200000, 1024 | Presupuesto y tamaño futuro de recolección |
-| `batch_size`, `epochs` | 64, 10 | Minibatch y épocas futuras |
-| `learning_rate` | 0.0003 | Tasa de aprendizaje futura |
-| `gamma`, `gae_lambda` | 0.99, 0.95 | Descuento y parámetro futuro de GAE |
-| `clip_epsilon` | 0.2 | Clipping futuro de PPO |
-| `entropy_coef`, `value_coef` | 0.01, 0.5 | Pesos futuros de pérdidas |
-| `max_grad_norm`, `target_kl` | 0.5, 0.03 | Límites futuros de actualización |
-| `hidden_size`, `stack_frames` | 64, 4 | Tamaño futuro de red e historial visual |
-| `aux_interval`, `aux_epochs` | 8, 6 | Frecuencia/épocas futuras de PPG |
+| `total_steps`, `rollout_steps` | 200000, 1024 | Presupuesto total y pasos por entorno en cada rollout |
+| `batch_size`, `epochs` | 64, 10 | Minibatch y épocas por actualización |
+| `learning_rate` | 0.0003 | Tasa de aprendizaje de Adam |
+| `gamma`, `gae_lambda` | 0.99, 0.95 | Descuento y λ de GAE |
+| `clip_epsilon` | 0.2 | Recorte de PPO |
+| `entropy_coef`, `value_coef` | 0.01, 0.5 | Pesos de la entropía y del valor en la pérdida |
+| `max_grad_norm`, `target_kl` | 0.5, 0.03 | Norma máxima del gradiente y corte por KL |
+| `hidden_size`, `stack_frames` | 64, 4 | Tamaño de la capa oculta y cuadros apilados |
+| `aux_interval`, `aux_epochs` | 8, 6 | Frecuencia y épocas de la fase auxiliar de PPG |
 | `aux_kl_coef`, `aux_memory_mib` | 1.0, 1024 | Penalización KL y memoria máxima del buffer auxiliar de PPG |
-| `aux_rollouts_per_minibatch` | 0 (= n_envs) | Rollouts por minibatch de la fase auxiliar; 2 en SmallRoom |
+| `aux_rollouts_per_minibatch` | 0 (= n_envs) | Rollouts por minibatch de la fase auxiliar; 2 en SmallRoom y Room |
 | `device`, `torch_threads` | auto, 4 | Dispositivo solicitado e hilos CPU |
-| `eval_interval`, `eval_episodes` | 25000, 10 | Frecuencia y episodios de validación futura |
+| `eval_interval`, `eval_episodes` | 25000, 10 | Frecuencia y episodios de la evaluación intermedia |
 | `eval_seed`, `final_eval_seed` | 1000000, 2000000 | Inicio de rangos de evaluación |
-| `final_eval_episodes` | 100 | Episodios finales previstos |
+| `final_eval_episodes` | 100 | Episodios de la evaluación final |
 | `max_episode_steps` | 500 | Límite de episodio |
 | `offscreen` | true | Render interno SDL fuera de pantalla |
-| `output_dir` | results/cartpole-ppo | Carpeta futura de ejecución |
+| `output_dir` | results/cartpole-ppo | Carpeta de la corrida |
 
 `validate()` revisa opciones soportadas, parámetros positivos y rangos de seeds.
 No es un validador exhaustivo de tipos ni garantiza por sí solo que todas las
-semillas usadas por un programa futuro estén separadas. YAML vacío no tiene un
-mensaje específico. Los borradores CartPole y navegación deben revisarse antes
-de usarlos para experimentos finales.
+semillas usadas estén separadas. YAML vacío no tiene un
+mensaje específico. Las corridas finales usan `configs/room_ppo.yaml` y
+`configs/room_ppg.yaml`.
 
 `seed_everything` siembra Python, NumPy y PyTorch, fija hilos y ajustes cuDNN.
 Gymnasium y Lua requieren su propio reset/seed. No se promete igualdad exacta
@@ -479,15 +473,8 @@ construye por separado. `.gitignore` excluye dependencias compiladas, caches,
 resultados y logs; por ello los resultados requieren una política de respaldo
 aparte. `.gitattributes` solicita finales LF para Python/Bash/Lua en Git.
 
-## Visualización futura y qué queda por hacer
+## Visualización
 
-Los ejemplos de README sobre SummaryWriter registran imágenes/métricas y permiten
-abrir TensorBoard a través de un túnel SSH. Son instrumentación, no una solución
-de RL. Todavía deben integrarse con la instancia que entrenen los estudiantes.
-No hay visor web de video fluido ni streaming del juego implementado.
-
-El equipo debe implementar y explicar agente/redes, almacenamiento, retornos/GAE,
-objetivos de PPO y la eventual fase PPG, entrenamiento, inferencia sin aprendizaje,
-checkpoints y sus pruebas. También debe revisar estas herramientas auxiliares,
-confirmar el alcance con el docente y adaptar configuraciones/métricas al diseño
-final. Esta documentación no sustituye esa comprensión ni una defensa del código.
+Cada corrida registra sus métricas en `metrics.jsonl`. Los gráficos y videos se generan
+después con los scripts de `scripts/` (ver el README, «Gráficos y videos»). No hay un
+visor de video en tiempo real ni registro en TensorBoard.

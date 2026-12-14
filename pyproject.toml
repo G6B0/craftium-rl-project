@@ -18,7 +18,7 @@ dependencies = [
 test = ["pytest>=8,<9"]
 
 [project.scripts]
-# Entradas CLI. train/evaluate requieren los agentes pendientes; smoke sí funciona.
+# Entradas CLI (equivalen a python -m rl_navigation.<módulo>).
 rl-train = "rl_navigation.training:main"
 rl-evaluate = "rl_navigation.evaluation:main"
 rl-smoke = "rl_navigation.smoke:main"

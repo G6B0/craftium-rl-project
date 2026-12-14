@@ -22,7 +22,7 @@ def tiny_config(tmp_path, **overrides):
     return replace(config, **overrides) if overrides else config
 
 
-# --- Buffer provisorio ---------------------------------------------------- #
+# --- Buffer de training.py ----------------------------------------------- #
 def test_minibatches_tienen_mismo_tamano_y_las_claves_de_ppo_loss():
     buf = RolloutBuffer(n_steps=5, n_envs=3, obs_shape=(4,), obs_dtype=np.float32)  # 15 pasos
     adv = np.arange(15, dtype=np.float32).reshape(5, 3)

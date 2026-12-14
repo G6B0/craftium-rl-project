@@ -1,7 +1,7 @@
 # Actor-crítico y pérdidas de PPO
 
-Parte de Gabriel según la carta Gantt. Los archivos tienen firmas, formas de
-tensores y docstrings; los cuerpos marcados con `TODO` los escribe el equipo.
+Parte de Gabriel según la carta Gantt. Los archivos documentan firmas, formas de
+tensores y contratos en sus docstrings.
 
 | Archivo | Qué contiene |
 |---|---|
@@ -30,7 +30,7 @@ export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 pytest tests/test_actor_critic.py tests/test_losses.py -q
 ```
 
-Mientras falte un `TODO`, la prueba correspondiente falla con `NotImplementedError`.
+Ambos grupos de pruebas pasan en `main`.
 
 ## Ecuaciones (Schulman et al., 2017)
 

@@ -154,7 +154,7 @@ def make_vector_env(config, n_envs):
 
     CartPole usa SyncVectorEnv (rápido, sin procesos).
     Craftium usa AsyncVectorEnv (cada entorno lanza su propio Luanti, en modo síncrono
-    uno solo da ~60 pasos/s). No probado con Craftium en local, se corre en servidor.
+    uno solo da ~60 pasos/s).
 
     Importante: llamar close() al terminar (usar un bloque finally).
 

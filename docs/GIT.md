@@ -1,8 +1,7 @@
 # Git y desarrollo del equipo
 
 Repositorio privado: https://github.com/G6B0/craftium-rl-project.
-Contiene las herramientas auxiliares suministradas con IA; los algoritmos siguen
-por implementar por los estudiantes. Las cuentas Linux no son cuentas GitHub.
+Contiene el código final del proyecto (autoría en el README). Las cuentas Linux no son cuentas GitHub.
 Gabriel debe invitar las cuentas GitHub reales de sus compañeros al repositorio.
 
 ## Carpetas y ramas

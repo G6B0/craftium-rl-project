@@ -1,7 +1,7 @@
 """Pérdidas de PPO (Schulman et al., 2017): política recortada, valor y entropía.
 
-Esqueleto con firmas; los cuerpos marcados con TODO los escribe el equipo.
-tests/test_losses.py falla hasta completarlos. Aquí no se llama al optimizador:
+Escrito por el equipo; tests/test_losses.py comprueba cada pérdida.
+Aquí no se llama al optimizador:
 backward(), el recorte de gradientes (max_grad_norm) y step() son del bucle.
 
 Todas las funciones reciben tensores 1D de forma (B,) del mismo minibatch.
