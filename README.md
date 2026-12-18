@@ -33,8 +33,19 @@ media de las 3 semillas.
 - El shaping por distancia en línea recta no mejora el éxito final, y con el muro deja
   a PPO muy variable entre semillas (86 %, 25 % y 9 %).
 
-Las carpetas de corridas (`results/`) no se suben a Git por su tamaño. Las figuras y la
-tabla se regeneran con `scripts/grafico_informe.py` (ver [Gráficos y videos](#gráficos-y-videos)).
+Los resultados de la entrega están en el repositorio, sin los checkpoints (`*.pt`) ni los
+registros (`*.log`) por su tamaño:
+
+- [`results/final/graficos/`](results/final/graficos/): curvas de aprendizaje, éxito final y
+  [tabla](results/final/graficos/tabla_final.md) de las 36 corridas.
+- [`results/final/videos/`](results/final/videos/) y [`videos_hd/`](results/final/videos_hd/):
+  el agente en Room, RoomDistractor y RoomObstaculos.
+- [`results/final/room/`](results/final/room/) y [`custom/`](results/final/custom/): por corrida,
+  configuración, métricas de entrenamiento (`metrics.jsonl`) y evaluación final.
+- [`results/presentacion/`](results/presentacion/): gráficos y videos de CartPole y SmallRoom.
+
+Las figuras y la tabla se regeneran con `scripts/grafico_informe.py` (ver
+[Gráficos y videos](#gráficos-y-videos)).
 
 ## Autoría
 

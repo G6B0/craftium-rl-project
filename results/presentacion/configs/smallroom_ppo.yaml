@@ -1,0 +1,23 @@
+# PPO propio en Craftium SmallRoom: primera prueba de que aprende en Craftium.
+# Ejecutar con 8 entornos (n_envs no va en el YAML, se pasa por línea de comandos):
+#   python -m rl_navigation.training --config configs/smallroom_ppo.yaml --n-envs 8
+# Piloto del 2026-11-08 (RTX 4060): ~320 pasos/s con 8 entornos → 1M pasos ≈ 1 h,
+# más la evaluación final (100 episodios en un solo entorno).
+# Mantener los mismos hiperparámetros que smallroom_ppg.yaml para comparar.
+algorithm: ppo
+env_id: Craftium/SmallRoom-v0
+reward_mode: shaped        # para la variante sin shaping: sparse (y cambiar output_dir)
+seed: 100
+total_steps: 1000000
+rollout_steps: 512         # por entorno: 512 × 8 entornos = 4096 pasos por actualización
+batch_size: 64
+epochs: 3
+hidden_size: 256
+stack_frames: 4
+max_episode_steps: 500
+gamma: 0.99
+gae_lambda: 0.95
+eval_interval: 100000
+eval_episodes: 10
+final_eval_episodes: 100
+output_dir: results/smallroom-ppo-shaped-seed100

@@ -1,0 +1,308 @@
+{
+  "episodes": [
+    {
+      "seed": 2000000,
+      "return_base": 1.0,
+      "steps": 18,
+      "success": true
+    },
+    {
+      "seed": 2000001,
+      "return_base": 1.0,
+      "steps": 17,
+      "success": true
+    },
+    {
+      "seed": 2000002,
+      "return_base": 1.0,
+      "steps": 19,
+      "success": true
+    },
+    {
+      "seed": 2000003,
+      "return_base": 1.0,
+      "steps": 15,
+      "success": true
+    },
+    {
+      "seed": 2000004,
+      "return_base": 1.0,
+      "steps": 19,
+      "success": true
+    },
+    {
+      "seed": 2000005,
+      "return_base": 1.0,
+      "steps": 15,
+      "success": true
+    },
+    {
+      "seed": 2000006,
+      "return_base": 1.0,
+      "steps": 19,
+      "success": true
+    },
+    {
+      "seed": 2000007,
+      "return_base": 1.0,
+      "steps": 20,
+      "success": true
+    },
+    {
+      "seed": 2000008,
+      "return_base": 1.0,
+      "steps": 15,
+      "success": true
+    },
+    {
+      "seed": 2000009,
+      "return_base": 1.0,
+      "steps": 20,
+      "success": true
+    },
+    {
+      "seed": 2000010,
+      "return_base": 1.0,
+      "steps": 16,
+      "success": true
+    },
+    {
+      "seed": 2000011,
+      "return_base": 1.0,
+      "steps": 20,
+      "success": true
+    },
+    {
+      "seed": 2000012,
+      "return_base": 1.0,
+      "steps": 75,
+      "success": true
+    },
+    {
+      "seed": 2000013,
+      "return_base": 1.0,
+      "steps": 19,
+      "success": true
+    },
+    {
+      "seed": 2000014,
+      "return_base": 1.0,
+      "steps": 19,
+      "success": true
+    },
+    {
+      "seed": 2000015,
+      "return_base": 1.0,
+      "steps": 9,
+      "success": true
+    },
+    {
+      "seed": 2000016,
+      "return_base": 1.0,
+      "steps": 21,
+      "success": true
+    },
+    {
+      "seed": 2000017,
+      "return_base": 1.0,
+      "steps": 14,
+      "success": true
+    },
+    {
+      "seed": 2000018,
+      "return_base": 1.0,
+      "steps": 19,
+      "success": true
+    },
+    {
+      "seed": 2000019,
+      "return_base": 1.0,
+      "steps": 12,
+      "success": true
+    },
+    {
+      "seed": 2000020,
+      "return_base": 1.0,
+      "steps": 20,
+      "success": true
+    },
+    {
+      "seed": 2000021,
+      "return_base": 1.0,
+      "steps": 24,
+      "success": true
+    },
+    {
+      "seed": 2000022,
+      "return_base": 1.0,
+      "steps": 38,
+      "success": true
+    },
+    {
+      "seed": 2000023,
+      "return_base": 1.0,
+      "steps": 19,
+      "success": true
+    },
+    {
+      "seed": 2000024,
+      "return_base": 1.0,
+      "steps": 13,
+      "success": true
+    },
+    {
+      "seed": 2000025,
+      "return_base": 1.0,
+      "steps": 19,
+      "success": true
+    },
+    {
+      "seed": 2000026,
+      "return_base": 1.0,
+      "steps": 73,
+      "success": true
+    },
+    {
+      "seed": 2000027,
+      "return_base": 1.0,
+      "steps": 14,
+      "success": true
+    },
+    {
+      "seed": 2000028,
+      "return_base": 1.0,
+      "steps": 15,
+      "success": true
+    },
+    {
+      "seed": 2000029,
+      "return_base": 1.0,
+      "steps": 21,
+      "success": true
+    },
+    {
+      "seed": 2000030,
+      "return_base": 1.0,
+      "steps": 18,
+      "success": true
+    },
+    {
+      "seed": 2000031,
+      "return_base": 1.0,
+      "steps": 20,
+      "success": true
+    },
+    {
+      "seed": 2000032,
+      "return_base": 1.0,
+      "steps": 27,
+      "success": true
+    },
+    {
+      "seed": 2000033,
+      "return_base": 1.0,
+      "steps": 21,
+      "success": true
+    },
+    {
+      "seed": 2000034,
+      "return_base": 1.0,
+      "steps": 13,
+      "success": true
+    },
+    {
+      "seed": 2000035,
+      "return_base": 1.0,
+      "steps": 20,
+      "success": true
+    },
+    {
+      "seed": 2000036,
+      "return_base": 1.0,
+      "steps": 19,
+      "success": true
+    },
+    {
+      "seed": 2000037,
+      "return_base": 1.0,
+      "steps": 52,
+      "success": true
+    },
+    {
+      "seed": 2000038,
+      "return_base": 1.0,
+      "steps": 18,
+      "success": true
+    },
+    {
+      "seed": 2000039,
+      "return_base": 1.0,
+      "steps": 21,
+      "success": true
+    },
+    {
+      "seed": 2000040,
+      "return_base": 1.0,
+      "steps": 21,
+      "success": true
+    },
+    {
+      "seed": 2000041,
+      "return_base": 1.0,
+      "steps": 19,
+      "success": true
+    },
+    {
+      "seed": 2000042,
+      "return_base": 1.0,
+      "steps": 6,
+      "success": true
+    },
+    {
+      "seed": 2000043,
+      "return_base": 1.0,
+      "steps": 22,
+      "success": true
+    },
+    {
+      "seed": 2000044,
+      "return_base": 1.0,
+      "steps": 16,
+      "success": true
+    },
+    {
+      "seed": 2000045,
+      "return_base": 1.0,
+      "steps": 11,
+      "success": true
+    },
+    {
+      "seed": 2000046,
+      "return_base": 1.0,
+      "steps": 45,
+      "success": true
+    },
+    {
+      "seed": 2000047,
+      "return_base": 1.0,
+      "steps": 15,
+      "success": true
+    },
+    {
+      "seed": 2000048,
+      "return_base": 1.0,
+      "steps": 17,
+      "success": true
+    },
+    {
+      "seed": 2000049,
+      "return_base": 1.0,
+      "steps": 16,
+      "success": true
+    }
+  ],
+  "mean_return_base": 1.0,
+  "success_rate": 1.0,
+  "mean_steps_success": 21.48,
+  "protocol": "greedy; reward_base; explicit held-out episode seeds"
+}

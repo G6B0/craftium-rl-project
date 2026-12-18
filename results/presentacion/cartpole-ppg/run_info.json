@@ -1,0 +1,8 @@
+{
+  "git_sha": "3a2950fabe1cb613c06f59e878ad662d1fa25cba",
+  "n_envs": 4,
+  "reward_scale": 0.01,
+  "total_steps": 200704,
+  "steps_this_run": 200704,
+  "seconds": 365.7089879512787
+}
