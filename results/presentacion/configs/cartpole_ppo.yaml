@@ -1,0 +1,11 @@
+# PPO propio en CartPole: validación rápida sin Craftium (criterio: retorno ≥450
+# en 100 episodios con 3 semillas). Ejecutar:
+#   python -m rl_navigation.training --config configs/cartpole_ppo.yaml --n-envs 4
+algorithm: ppo
+env_id: CartPole-v1
+reward_mode: native
+seed: 100
+total_steps: 200000
+output_dir: results/cartpole-ppo-100
+
+eval_interval: 5000
